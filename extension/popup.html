@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>WallOfTrade Sync</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --ink: #0a0a0b;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --soft: #f9fafb;
+      --green: #10b981;
+      --green-dark: #047857;
+      --green-bg: #f0fdf4;
+      --green-border: #bbf7d0;
+      --amber: #b45309;
+      --amber-bg: #fffbeb;
+      --amber-border: #fde68a;
+      --red: #dc2626;
+      --red-bg: #fef2f2;
+      --red-border: #fecaca;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      width: 312px;
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    .hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 9px;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 800;
+      font-size: 13.5px;
+      letter-spacing: -0.02em;
+    }
+    .handle {
+      font-size: 10px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .icon-btn {
+      border: 1px solid var(--border);
+      background: var(--soft);
+      border-radius: 6px;
+      width: 22px;
+      height: 22px;
+      font-size: 11px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink);
+    }
+    .card {
+      background: var(--soft);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 10px;
+    }
+    .card.live {
+      background: #0a0a0b;
+      border-color: #0a0a0b;
+      color: #ffffff;
+    }
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .sec-lbl {
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+    .card.live .sec-lbl { color: #a1a1aa; }
+    .live-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--green);
+      margin-right: 5px;
+      animation: pulse 1.4s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.85); }
+    }
+    .timer-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin: 6px 0 8px;
+    }
+    .timer {
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .start-meta { font-size: 10px; color: #a1a1aa; }
+    .mood-bar {
+      display: flex;
+      gap: 4px;
+      margin: 7px 0 8px;
+    }
+    .mood-btn {
+      flex: 1;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      border-radius: 7px;
+      padding: 4px 0;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .mood-btn.sel {
+      border-color: var(--ink);
+      background: #eef2ff;
+      box-shadow: inset 0 0 0 1px var(--ink);
+    }
+    .card.live .mood-btn {
+      background: #18181b;
+      border-color: #27272a;
+    }
+    .card.live .mood-btn.sel {
+      border-color: var(--green);
+      background: #064e3b;
+      box-shadow: none;
+    }
+    .btn {
+      width: 100%;
+      border: 1px solid var(--ink);
+      background: var(--ink);
+      color: #ffffff;
+      border-radius: 8px;
+      padding: 7.5px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn:disabled { opacity: 0.55; cursor: default; }
+    .btn.green { background: var(--green); border-color: var(--green); color: #052e16; }
+    .btn.red { background: #ef4444; border-color: #ef4444; color: #ffffff; }
+    .btn.ghost-dark { background: #18181b; border-color: #3f3f46; color: #ffffff; }
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .sync-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 10px;
+    }
+    .sync-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+      gap: 6px;
+    }
+    .tv-chip {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--soft);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .tv-chip.live {
+      background: var(--green-bg);
+      border-color: var(--green-border);
+      color: var(--green-dark);
+    }
+    .tv-chip.warn {
+      background: var(--amber-bg);
+      border-color: var(--amber-border);
+      color: var(--amber);
+    }
+    .acct-select, .key-in {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 8px;
+      font-size: 11.5px;
+      background: var(--soft);
+      color: var(--ink);
+      outline: none;
+    }
+    .acct-select { margin-bottom: 7px; }
+    .fills-mini {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      margin-bottom: 7px;
+    }
+    .fill-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      background: var(--soft);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 7px;
+      gap: 6px;
+    }
+    .fill-row.warn {
+      background: var(--amber-bg);
+      border-color: var(--amber-border);
+      color: var(--amber);
+    }
+    .mini-btn {
+      border: 1px solid var(--amber-border);
+      background: #ffffff;
+      color: var(--amber);
+      border-radius: 5px;
+      padding: 2px 6px;
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .pos { color: var(--green-dark); font-weight: 700; }
+    .neg { color: var(--red); font-weight: 700; }
+    .sync-actions {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 6px;
+    }
+    .pill {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 7px 9px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--soft);
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .pill.on {
+      background: var(--green-bg);
+      color: var(--green-dark);
+      border-color: var(--green-border);
+    }
+    .foot-status {
+      margin-top: 7px;
+      font-size: 10.5px;
+      line-height: 1.35;
+      color: var(--muted);
+      background: var(--soft);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .foot-status span:last-child {
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .foot-status.ok {
+      color: var(--green-dark);
+      background: var(--green-bg);
+      border-color: var(--green-border);
+    }
+    .foot-status.warn {
+      color: var(--amber);
+      background: var(--amber-bg);
+      border-color: var(--amber-border);
+    }
+    .foot-status.err {
+      color: var(--red);
+      background: var(--red-bg);
+      border-color: var(--red-border);
+    }
+  </style>
+</head>
+<body>
+  <div class="hdr">
+    <div class="brand">
+      <svg width="19" height="19" viewBox="0 0 64 64" aria-hidden="true">
+        <rect width="64" height="64" rx="16" fill="#0a0a0b"/>
+        <rect x="12" y="31" width="8" height="8" fill="#ffffff"/>
+        <rect x="20" y="39" width="8" height="8" fill="#ffffff"/>
+        <rect x="28" y="25" width="8" height="14" fill="#ffffff"/>
+        <rect x="36" y="39" width="8" height="8" fill="#ffffff"/>
+        <rect x="44" y="17" width="8" height="22" fill="#ffffff"/>
+      </svg>
+      <span>WallOfTrade</span>
+    </div>
+    <div class="handle mono">
+      <span id="handleBadge">Not linked</span>
+      <button id="btnToggleKey" class="icon-btn" type="button" title="Sync Key">⚙</button>
+    </div>
+  </div>
+
+  <!-- Collapsible Sync Key Drawer -->
+  <div id="keyDrawer" class="card">
+    <div class="sec-lbl mono" style="margin-bottom:5px;">SYNC KEY (JOURNAL → ⚙ SETTINGS)</div>
+    <div style="display:flex;gap:6px;">
+      <input id="syncKeyInput" class="key-in mono" type="password" placeholder="wot_..." style="flex:1;" />
+      <button id="btnConnect" class="btn" type="button" style="width:auto;padding:6px 10px;">Save</button>
+    </div>
+  </div>
+
+  <!-- Session Card -->
+  <div id="sessionCard" class="card"></div>
+
+  <!-- TradingView Sync Card -->
+  <div class="sync-card">
+    <div class="sync-head">
+      <span class="sec-lbl mono">TRADINGVIEW SYNC</span>
+      <span id="tvChip" class="tv-chip mono">○ Checking…</span>
+    </div>
+    <select id="tvAccountSelect" class="acct-select"></select>
+    <div id="fillsMini" class="fills-mini mono" style="display:none;"></div>
+    <div class="sync-actions">
+      <button id="btnAutoSync" class="pill on mono" type="button">Auto: ON</button>
+      <button id="btnSyncNow" class="btn" type="button">Sync Now</button>
+    </div>
+    <div id="footStatus" class="foot-status mono">
+      <span>Connect your Sync Key above.</span>
+      <span>UTC-5</span>
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

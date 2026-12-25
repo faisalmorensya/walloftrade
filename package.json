@@ -1,0 +1,38 @@
+{
+  "name": "walloftrade",
+  "version": "0.1.0",
+  "description": "Open-source trading journal, prop-firm payout wall, Chrome auto-sync extension, and MCP server on Cloudflare Workers.",
+  "license": "MIT",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "db:local": "wrangler d1 execute walloftrade-db --local --file=./schema.sql",
+    "db:remote": "wrangler d1 execute walloftrade-db --remote --file=./schema.sql",
+    "db:migrate:002": "wrangler d1 execute walloftrade-db --remote --file=./migrations/migration_002.sql",
+    "db:migrate:003": "wrangler d1 execute walloftrade-db --remote --file=./migrations/migration_003.sql",
+    "db:migrate:004": "wrangler d1 execute walloftrade-db --remote --file=./migrations/migration_004.sql",
+    "db:migrate:005": "wrangler d1 execute walloftrade-db --remote --file=./migrations/migration_005.sql",
+    "db:migrate:006": "wrangler d1 execute walloftrade-db --remote --file=./migrations/migration_006.sql",
+    "db:migrate:007": "wrangler d1 execute walloftrade-db --remote --file=./migrations/migration_007.sql",
+    "db:migrate:008": "wrangler d1 execute walloftrade-db --remote --file=./migrations/migration_008.sql",
+    "db:migrate:009": "wrangler d1 execute walloftrade-db --remote --file=./migrations/migration_009.sql",
+    "db:migrate:010": "wrangler d1 execute walloftrade-db --remote --file=./migrations/migration_010.sql",
+    "db:migrate:011": "wrangler d1 execute walloftrade-db --remote --file=./migrations/migration_011.sql",
+    "db:migrate:012": "wrangler d1 execute walloftrade-db --remote --file=./migrations/migration_012.sql",
+    "db:migrate:013": "wrangler d1 execute walloftrade-db --remote --file=./migrations/migration_013.sql",
+    "db:migrate:014": "wrangler d1 execute walloftrade-db --remote --file=./migrations/migration_014.sql",
+    "db:migrate:015": "wrangler d1 execute walloftrade-db --remote --file=./migrations/migration_015.sql",
+    "db:migrate:016": "wrangler d1 execute walloftrade-db --remote --file=./migrations/migration_016.sql",
+    "db:migrate:017": "wrangler d1 execute walloftrade-db --remote --file=./migrations/migration_017.sql",
+    "db:migrate:018": "wrangler d1 execute walloftrade-db --remote --file=./migrations/migration_018.sql",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "viem": "^2.21.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20260101.0",
+    "typescript": "^5.7.0",
+    "wrangler": "^3.100.0"
+  }
+}

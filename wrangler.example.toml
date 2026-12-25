@@ -1,0 +1,24 @@
+name = "walloftrade"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+# Uncomment and set your custom domain for production:
+# routes = [
+#   { pattern = "your-domain.com/*", zone_name = "your-domain.com" }
+# ]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "walloftrade-db"
+database_id = "YOUR_D1_DATABASE_ID"
+
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "walloftrade-cards"
+
+[vars]
+APP_URL = "http://localhost:8787"
+ADMIN_HANDLE = "your_handle"
+POLAR_PRO_PRODUCT_ID = "YOUR_POLAR_PRO_PRODUCT_ID"
+# Set secrets via `wrangler secret put`:
+# EMAIL_PEPPER, SESSION_SECRET, RESEND_API_KEY, POLAR_ACCESS_TOKEN, POLAR_WEBHOOK_SECRET

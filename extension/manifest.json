@@ -1,0 +1,67 @@
+{
+  "manifest_version": 3,
+  "name": "WallOfTrade Sync",
+  "version": "1.1.0",
+  "description": "Start/stop your WallOfTrade session and auto-sync closed TradingView trades.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "permissions": [
+    "storage",
+    "activeTab",
+    "alarms"
+  ],
+  "host_permissions": [
+    "https://walloftrade.com/*",
+    "https://*.tradingview.com/*",
+    "https://*.vestmarkets.com/*",
+    "https://*.vest.exchange/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "WallOfTrade Sync",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.tradingview.com/*"
+      ],
+      "js": [
+        "net-tv.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://*.tradingview.com/*"
+      ],
+      "js": [
+        "content-tv.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://*.vestmarkets.com/*",
+        "https://*.vest.exchange/*"
+      ],
+      "js": [
+        "content-vest.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}
