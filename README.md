@@ -1,3 +1,7 @@
+<p align="left">
+  <img src="./icon.svg" alt="WallOfTrade" width="52" height="52" />
+</p>
+
 # WallOfTrade
 
 Open-source trading journal, verified prop-firm payout wall, Chrome auto-sync extension, and MCP server running on Cloudflare Workers + D1.

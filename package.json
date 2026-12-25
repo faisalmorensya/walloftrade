@@ -3,6 +3,10 @@
   "version": "0.1.0",
   "description": "Open-source trading journal, prop-firm payout wall, Chrome auto-sync extension, and MCP server on Cloudflare Workers.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/faisalmorensya/walloftrade"
+  },
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",

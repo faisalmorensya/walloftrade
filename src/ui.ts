@@ -148,9 +148,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 `;
 
 const TIP_WALLET = "0xbE3aD6a5669Dc0B8b12FeBC03608860C31E2eef6";
+export const GITHUB_REPO_URL = "https://github.com/faisalmorensya/walloftrade";
 export const COFFEE_FOOTER = `<div class="coffee-wrap">
   <button type="button" class="coffee-btn" title="Copy Arbitrum One wallet address" onclick="navigator.clipboard?.writeText('${TIP_WALLET}');this.classList.add('ok');this.textContent='✓ Copied Arbitrum address (0xbE3a…eef6)';setTimeout(()=>{this.classList.remove('ok');this.textContent='Buy me ☕ · Arbitrum';},2400)">Buy me ☕ · Arbitrum</button>
-  <div>made with ❤️ by <a href="https://x.com/bugpain_" target="_blank" rel="noopener noreferrer">@bugpain_</a></div>
+  <div>made with ❤️ by <a href="https://x.com/bugpain_" target="_blank" rel="noopener noreferrer">@bugpain_</a> · <a href="${GITHUB_REPO_URL}" target="_blank" rel="noopener noreferrer">Open source on GitHub</a></div>
 </div>`;
 
 export interface LiveLedgerItem {
@@ -269,7 +270,7 @@ export function renderLandingHtml(
     <section class="qm-list" aria-label="Core capabilities">
       <div class="qm-item">
         <div class="qm-item-h">Journal</div>
-        <div class="qm-item-p">Auto-sync trades. Track sessions, rules, and discipline.</div>
+        <div class="qm-item-p">Auto-sync trades via our open-source <a href="${GITHUB_REPO_URL}/tree/main/extension" target="_blank" rel="noopener noreferrer" style="color:var(--ink);font-weight:600;text-decoration:underline;text-underline-offset:2px;">Chrome extension</a>, CSV, or MCP.</div>
       </div>
 
       <div class="qm-item">
@@ -314,7 +315,7 @@ export function renderLandingHtml(
     </form>
 
     <footer class="foot">
-      <div>Zero PII · No wallet or tx hash saved · <a href="/methodology">How it works</a></div>
+      <div>Zero PII · No wallet or tx hash saved · <a href="/methodology">How it works</a> · <a href="${GITHUB_REPO_URL}" target="_blank" rel="noopener noreferrer">GitHub</a></div>
       ${COFFEE_FOOTER}
     </footer>
   </main>

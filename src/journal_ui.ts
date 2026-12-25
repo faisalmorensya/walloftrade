@@ -1,5 +1,6 @@
 import { JournalBootstrapDto } from "./journal";
 import { getRankIconsJson, RANK_CSS } from "./ranks";
+import { GITHUB_REPO_URL } from "./ui";
 
 function safeJson(data: unknown): string {
   return JSON.stringify(data).replace(/</g, "\\u003c").replace(/>/g, "\\u003e");
@@ -579,7 +580,7 @@ ${RANK_CSS}
     </section>
   </main>
   <footer class="j-foot">
-    <span>UTC-5 · <a href="/ranks">Ranks</a> · <a href="/methodology">How it works</a></span>
+    <span>UTC-5 · <a href="/ranks">Ranks</a> · <a href="/methodology">How it works</a> · <a href="${GITHUB_REPO_URL}" target="_blank" rel="noopener noreferrer">GitHub</a></span>
     <a href="/">walloftrade.com</a>
   </footer>
 </div>
@@ -706,7 +707,7 @@ ${RANK_CSS}
       <div class="step-list">
         <div class="step-row">
           <span class="step-num mono">1</span>
-          <div class="step-body"><strong>Get the open-source extension:</strong> clone the WallOfTrade repository on GitHub and locate the <code>extension/</code> folder.</div>
+          <div class="step-body"><strong>Get the open-source extension:</strong> download or clone the <code>extension/</code> folder from <a href="${GITHUB_REPO_URL}/tree/main/extension" target="_blank" rel="noopener noreferrer" style="color:var(--ink);font-weight:600;text-decoration:underline;text-underline-offset:2px;">GitHub ↗</a>.</div>
         </div>
         <div class="step-row">
           <span class="step-num mono">2</span>
@@ -2032,7 +2033,7 @@ function render(pinEnd = true) {
         + '<span class="onboard-chev" aria-hidden="true">›</span>'
         + '</button>'
         + '</div>'
-        + '<div class="onboard-foot"><span>Open-source journal &amp; sync extension</span><button type="button" class="pill ghost" style="padding:2px 6px;font-size:11px;" onclick="openImportSheet(\\'ext\\')">Setup guide ›</button></div>'
+        + '<div class="onboard-foot"><span>Open-source journal &amp; sync extension</span><a href="${GITHUB_REPO_URL}" target="_blank" rel="noopener noreferrer" style="color:var(--ink);font-weight:600;text-decoration:none;white-space:nowrap;">GitHub ↗</a></div>'
         + '</div>';
     } else {
       onboardEl.style.display = "none";
