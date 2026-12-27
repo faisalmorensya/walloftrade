@@ -23,6 +23,7 @@ Project guidelines, recent architecture notes, and verification rules for coding
 - `schema.sql` — Complete schema for fresh local D1 installs (`npm run db:local`)
 - `migrations/` — Incremental remote D1 migrations (`migration_002.sql` through `migration_019.sql`)
 - `wrangler.example.toml` — Sanitized Cloudflare Workers config template (`wrangler.toml` is gitignored)
+- `.agents/skills/` — Discoverable workspace skills (`wot-ui-craft`, `d1-migration`, `verify-ssr`)
 
 ## Recent Project Decisions & Notes
 
@@ -38,21 +39,19 @@ Project guidelines, recent architecture notes, and verification rules for coding
 
 ## Database & Migration Rules
 
-- Whenever changing the schema, update **both**:
-  1. A new numbered file in `migrations/migration_0XX.sql` + a matching `db:migrate:0XX` script in `package.json`.
-  2. `schema.sql` so fresh `npm run db:local` setups stay in sync.
+- Follow the `d1-migration` skill (`.agents/skills/d1-migration/SKILL.md`) whenever changing the schema: update both a new `migrations/migration_0XX.sql` (+ `db:migrate:0XX` script in `package.json`) and `schema.sql`.
 - Never commit production IDs, secrets, emails, or real API keys in SQL files or `wrangler.example.toml`.
 
 ## Design & UI Rules
 
-- Always read and follow `SKILLS.md` before modifying any UI (`src/journal_ui.ts`, `src/pnl_ui.ts`, `src/ui.ts`, `extension/popup.html`).
+- Always read and follow the `wot-ui-craft` skill (`.agents/skills/wot-ui-craft/SKILL.md`) before modifying any UI (`src/journal_ui.ts`, `src/pnl_ui.ts`, `src/ui.ts`, `extension/popup.html`).
 - Preserve the locked **Quiet Minimalist** light theme and **440px mobile-first centered shell**.
 
 ## Verification & Safety Guardrails
 
-- **Always type-check** after TypeScript edits:
+- **Always run the `verify-ssr` skill check** after TypeScript or SSR UI template edits (`src/journal_ui.ts`, `src/ui.ts`, `src/pnl_ui.ts`):
   ```bash
-  ./node_modules/.bin/tsc --noEmit
+  node .agents/skills/verify-ssr/scripts/verify_ssr.mjs
   ```
-- **Always validate inline `<script>` syntax** after editing SSR HTML templates (`src/journal_ui.ts`, `src/ui.ts`, `src/pnl_ui.ts`) by compiling the module to `/tmp` and running Node's `vm.Script` on the rendered `<script>` body.
+  (Runs `./node_modules/.bin/tsc --noEmit` and validates every rendered inline `<script>` block with Node's `vm.Script`.)
 - **Never run `npm run deploy` or `git push`** unless the user explicitly asks to deploy or push in that turn.

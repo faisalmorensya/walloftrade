@@ -1,4 +1,13 @@
-# SKILLS.md — WallOfTrade Design System & UI Craft
+---
+name: wot-ui-craft
+description: >-
+  WallOfTrade Design System and UI craft standards (Quiet Minimalist light theme,
+  440px mobile-first shell, spacing, typography, copy, accessibility, and motion).
+  Use this skill before creating, editing, or refactoring any UI in
+  src/journal_ui.ts, src/pnl_ui.ts, src/ui.ts, or extension/popup.html.
+---
+
+# WallOfTrade Design System & UI Craft
 
 Practical UI/UX standards applied across WallOfTrade (`src/journal_ui.ts`, `src/pnl_ui.ts`, `src/ui.ts`, `extension/popup.html`). Follow these rules on every screen refactor or new component.
 
@@ -59,3 +68,11 @@ Practical UI/UX standards applied across WallOfTrade (`src/journal_ui.ts`, `src/
 
 - Keep transitions fast and functional (`0.12s` on `background`, `border-color`, `color`, `opacity`).
 - Avoid decorative bounce, parallax, or slow animations that delay rapid trade logging.
+
+## Verification
+
+After editing any SSR UI module (`src/journal_ui.ts`, `src/pnl_ui.ts`, `src/ui.ts`), run the `verify-ssr` skill check:
+
+```bash
+node .agents/skills/verify-ssr/scripts/verify_ssr.mjs
+```
