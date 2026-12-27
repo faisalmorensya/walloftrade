@@ -370,6 +370,9 @@ async function ensureJournalSchema(env: Env): Promise<void> {
     if (!acctCols.has("pnl_visibility")) alters.push("ALTER TABLE journal_accounts ADD COLUMN pnl_visibility TEXT NOT NULL DEFAULT 'public'");
     if (!acctCols.has("pnl_title")) alters.push("ALTER TABLE journal_accounts ADD COLUMN pnl_title TEXT");
     if (!acctCols.has("pnl_stage_label")) alters.push("ALTER TABLE journal_accounts ADD COLUMN pnl_stage_label TEXT");
+    if (!acctCols.has("pnl_unit")) alters.push("ALTER TABLE journal_accounts ADD COLUMN pnl_unit TEXT NOT NULL DEFAULT 'usd'");
+    if (!acctCols.has("pnl_r_cents")) alters.push("ALTER TABLE journal_accounts ADD COLUMN pnl_r_cents INTEGER DEFAULT NULL");
+    if (!acctCols.has("pnl_show_discipline")) alters.push("ALTER TABLE journal_accounts ADD COLUMN pnl_show_discipline INTEGER NOT NULL DEFAULT 0");
     if (!winCols.has("trader_id")) alters.push("ALTER TABLE journal_windows ADD COLUMN trader_id TEXT");
     if (!sessCols.has("trader_id")) alters.push("ALTER TABLE journal_sessions ADD COLUMN trader_id TEXT");
     if (!sessCols.has("telemetry_json")) alters.push("ALTER TABLE journal_sessions ADD COLUMN telemetry_json TEXT NOT NULL DEFAULT '[]'");
@@ -2124,11 +2127,20 @@ export async function getActiveJournalSession(
 }
 
 export type PnlVisibility = "public" | "view_once" | "members" | "private";
+export type PnlDisplayUnit = "usd" | "rr";
 
 export interface PublicPnlFillDto {
   symbol: string;
   pnl: number;
   timeUtc5?: string | null;
+  inHours?: boolean;
+}
+
+export interface PublicPnlSessionDto {
+  startUtc5: string;
+  endUtc5: string | null;
+  hours: number;
+  moods: MoodCheckpoint[];
 }
 
 export interface PublicPnlDayDto {
@@ -2140,6 +2152,10 @@ export interface PublicPnlDayDto {
   losses: number;
   symbols: Record<string, { pnl: number; trades: number }>;
   fills: PublicPnlFillDto[];
+  inHoursCount?: number;
+  outOfHoursCount?: number;
+  maxLossBreach?: boolean;
+  sessions?: PublicPnlSessionDto[];
 }
 
 export interface PublicPnlAccountDto {
@@ -2161,6 +2177,9 @@ export interface PublicPnlCalendarDto {
   title: string | null;
   accountName?: string | null;
   stageBadge?: Exclude<PnlStageBadge, "hidden"> | null;
+  displayUnit?: PnlDisplayUnit;
+  showDiscipline?: boolean;
+  tradingWindows?: Array<{ name: string; startUtc5: string; endUtc5: string }>;
   activeSession?: { startUtc5: string; startedTs: number } | null;
   todayUtc5: string;
   accounts: PublicPnlAccountDto[];
@@ -2172,6 +2191,10 @@ export interface PnlShareConfigDto {
   visibility: PnlVisibility;
   title: string | null;
   stageBadge: PnlStageBadge | null;
+  displayUnit: PnlDisplayUnit;
+  rUnitUsd: number | null;
+  dailyMaxLossUsd: number;
+  showDiscipline: boolean;
   accounts: Array<{
     id: string;
     firm: string;
@@ -2182,6 +2205,10 @@ export interface PnlShareConfigDto {
     visibility: PnlVisibility;
     title: string | null;
     stageBadge: PnlStageBadge | null;
+    displayUnit: PnlDisplayUnit;
+    rUnitUsd: number | null;
+    dailyMaxLossUsd: number;
+    showDiscipline: boolean;
   }>;
 }
 
@@ -2222,6 +2249,17 @@ function normalizePnlStageBadge(v: unknown): PnlStageBadge | null {
     return s;
   }
   return null;
+}
+
+function normalizePnlDisplayUnit(v: unknown): PnlDisplayUnit {
+  return v === "rr" ? "rr" : "usd";
+}
+
+function sanitizePnlRCents(v: unknown): number | null {
+  if (v === null || v === undefined || v === "") return null;
+  const n = Number(v);
+  if (!Number.isFinite(n) || n <= 0) return null;
+  return Math.max(100, Math.min(100_000_000, Math.round(n * 100)));
 }
 
 async function isShareIdTaken(env: Env, candidate: string): Promise<boolean> {
@@ -2270,7 +2308,7 @@ export async function getOrCreatePnlShareConfig(
 ): Promise<PnlShareConfigDto> {
   await ensureJournalSchema(env);
   const acctsRes = await env.DB.prepare(
-    `SELECT id, firm, label, stage, platform, pnl_share_id, pnl_visibility, pnl_title, pnl_stage_label
+    `SELECT id, firm, label, stage, platform, daily_max_loss_cents, pnl_share_id, pnl_visibility, pnl_title, pnl_stage_label, pnl_unit, pnl_r_cents, pnl_show_discipline
      FROM journal_accounts
      WHERE trader_id = ?
      ORDER BY sort_order ASC, created_at ASC`
@@ -2282,10 +2320,14 @@ export async function getOrCreatePnlShareConfig(
       label: string;
       stage: string;
       platform: string;
+      daily_max_loss_cents: number;
       pnl_share_id: string | null;
       pnl_visibility: string | null;
       pnl_title: string | null;
       pnl_stage_label: string | null;
+      pnl_unit: string | null;
+      pnl_r_cents: number | null;
+      pnl_show_discipline: number | null;
     }>();
 
   const rows = acctsRes.results;
@@ -2309,6 +2351,10 @@ export async function getOrCreatePnlShareConfig(
     visibility: normalizePnlVisibility(target?.pnl_visibility),
     title: target?.pnl_title || null,
     stageBadge: normalizePnlStageBadge(target?.pnl_stage_label),
+    displayUnit: normalizePnlDisplayUnit(target?.pnl_unit),
+    rUnitUsd: target?.pnl_r_cents && target.pnl_r_cents > 0 ? Math.round(target.pnl_r_cents) / 100 : null,
+    dailyMaxLossUsd: Math.round((target?.daily_max_loss_cents || 0) / 100),
+    showDiscipline: Boolean(target?.pnl_show_discipline),
     accounts: rows.map((a) => ({
       id: a.id,
       firm: a.firm,
@@ -2319,6 +2365,10 @@ export async function getOrCreatePnlShareConfig(
       visibility: normalizePnlVisibility(a.pnl_visibility),
       title: a.pnl_title || null,
       stageBadge: normalizePnlStageBadge(a.pnl_stage_label),
+      displayUnit: normalizePnlDisplayUnit(a.pnl_unit),
+      rUnitUsd: a.pnl_r_cents && a.pnl_r_cents > 0 ? Math.round(a.pnl_r_cents) / 100 : null,
+      dailyMaxLossUsd: Math.round((a.daily_max_loss_cents || 0) / 100),
+      showDiscipline: Boolean(a.pnl_show_discipline),
     })),
   };
 }
@@ -2326,7 +2376,15 @@ export async function getOrCreatePnlShareConfig(
 export async function updatePnlShareConfig(
   env: Env,
   traderId: string,
-  body: { accountId?: string; visibility?: string; title?: string | null; stageBadge?: string | null }
+  body: {
+    accountId?: string;
+    visibility?: string;
+    title?: string | null;
+    stageBadge?: string | null;
+    displayUnit?: string;
+    rUnitUsd?: number | null;
+    showDiscipline?: boolean;
+  }
 ): Promise<{ ok: boolean; config?: PnlShareConfigDto; error?: string }> {
   await ensureJournalSchema(env);
   const current = await getOrCreatePnlShareConfig(env, traderId, body.accountId);
@@ -2354,11 +2412,30 @@ export async function updatePnlShareConfig(
           ? null
           : normalizePnlStageBadge(body.stageBadge))
       : current.stageBadge;
+  const nextDisplayUnit: PnlDisplayUnit =
+    body.displayUnit !== undefined ? normalizePnlDisplayUnit(body.displayUnit) : current.displayUnit;
+  const nextRCents: number | null =
+    body.rUnitUsd !== undefined
+      ? sanitizePnlRCents(body.rUnitUsd)
+      : current.rUnitUsd !== null
+      ? Math.round(current.rUnitUsd * 100)
+      : null;
+  const nextShowDiscipline: number =
+    body.showDiscipline !== undefined ? (body.showDiscipline ? 1 : 0) : current.showDiscipline ? 1 : 0;
 
   await env.DB.prepare(
-    "UPDATE journal_accounts SET pnl_visibility = ?, pnl_title = ?, pnl_stage_label = ? WHERE id = ? AND trader_id = ?"
+    "UPDATE journal_accounts SET pnl_visibility = ?, pnl_title = ?, pnl_stage_label = ?, pnl_unit = ?, pnl_r_cents = ?, pnl_show_discipline = ? WHERE id = ? AND trader_id = ?"
   )
-    .bind(nextVis, nextTitle, nextStageBadge, current.activeAccountId, traderId)
+    .bind(
+      nextVis,
+      nextTitle,
+      nextStageBadge,
+      nextDisplayUnit,
+      nextRCents,
+      nextShowDiscipline,
+      current.activeAccountId,
+      traderId
+    )
     .run();
 
   const config = await getOrCreatePnlShareConfig(env, traderId, current.activeAccountId);
@@ -2393,8 +2470,47 @@ export async function rotatePnlShareId(
 }
 
 function aggregatePublicFills(
-  fills: Array<{ trade_date: string; symbol: string | null; pnl_cents: number; fill_time_utc5?: string | null }>
+  fills: Array<{ trade_date: string; symbol: string | null; pnl_cents: number; fill_time_utc5?: string | null }>,
+  opts?: {
+    rCents?: number | null;
+    showDiscipline?: boolean;
+    dailyMaxLossCents?: number;
+    closedSessions?: Array<{
+      trade_date: string;
+      start_utc5: string;
+      end_utc5: string | null;
+      total_hours: number;
+      mood_log_json: string | null;
+    }>;
+  }
 ): Record<string, PublicPnlDayDto> {
+  const rCents = opts?.rCents && opts.rCents > 0 ? opts.rCents : null;
+  const scaleVal = (cents: number): number =>
+    rCents ? Math.round((cents / rCents) * 100) / 100 : Math.round(cents) / 100;
+
+  const showDisc = Boolean(opts?.showDiscipline);
+  const maxLossCents = Number(opts?.dailyMaxLossCents || 0);
+  const sessByDate = new Map<
+    string,
+    Array<{ s: number; e: number; dto: PublicPnlSessionDto }>
+  >();
+  if (showDisc && Array.isArray(opts?.closedSessions)) {
+    for (const s of opts.closedSessions) {
+      const arr = sessByDate.get(s.trade_date) || [];
+      arr.push({
+        s: toMins(s.start_utc5),
+        e: toMins(s.end_utc5 || s.start_utc5),
+        dto: {
+          startUtc5: s.start_utc5,
+          endUtc5: s.end_utc5 || null,
+          hours: Math.round(Number(s.total_hours || 0) * 10) / 10,
+          moods: parseMoodLog(s.mood_log_json),
+        },
+      });
+      sessByDate.set(s.trade_date, arr);
+    }
+  }
+
   const dayAcc = new Map<
     string,
     {
@@ -2404,6 +2520,8 @@ function aggregatePublicFills(
       trades: number;
       wins: number;
       losses: number;
+      inHoursCount: number;
+      outOfHoursCount: number;
       symCents: Record<string, { pnlCents: number; trades: number }>;
       fills: PublicPnlFillDto[];
     }
@@ -2411,7 +2529,18 @@ function aggregatePublicFills(
   for (const f of fills) {
     let d = dayAcc.get(f.trade_date);
     if (!d) {
-      d = { pnlCents: 0, grossProfitCents: 0, grossLossCents: 0, trades: 0, wins: 0, losses: 0, symCents: {}, fills: [] };
+      d = {
+        pnlCents: 0,
+        grossProfitCents: 0,
+        grossLossCents: 0,
+        trades: 0,
+        wins: 0,
+        losses: 0,
+        inHoursCount: 0,
+        outOfHoursCount: 0,
+        symCents: {},
+        fills: [],
+      };
       dayAcc.set(f.trade_date, d);
     }
     const c = Number(f.pnl_cents || 0);
@@ -2428,28 +2557,50 @@ function aggregatePublicFills(
     if (!d.symCents[sym]) d.symCents[sym] = { pnlCents: 0, trades: 0 };
     d.symCents[sym].pnlCents += c;
     d.symCents[sym].trades += 1;
-    d.fills.push({
+
+    const timeStr = (f.fill_time_utc5 || "").trim() || null;
+    const fillDto: PublicPnlFillDto = {
       symbol: sym,
-      pnl: Math.round(c) / 100,
-      timeUtc5: (f.fill_time_utc5 || "").trim() || null,
-    });
+      pnl: scaleVal(c),
+      timeUtc5: timeStr,
+    };
+    if (showDisc && timeStr) {
+      const fm = toMins(timeStr);
+      const dSess = sessByDate.get(f.trade_date) || [];
+      const ok = dSess.length > 0 ? dSess.some((s) => fm >= s.s && fm <= s.e) : false;
+      fillDto.inHours = ok;
+      if (ok) d.inHoursCount += 1;
+      else d.outOfHoursCount += 1;
+    }
+    d.fills.push(fillDto);
   }
+
   const days: Record<string, PublicPnlDayDto> = {};
   for (const [dateStr, d] of dayAcc.entries()) {
     const symbols: Record<string, { pnl: number; trades: number }> = {};
     for (const [sym, sv] of Object.entries(d.symCents)) {
-      symbols[sym] = { pnl: Math.round(sv.pnlCents) / 100, trades: sv.trades };
+      symbols[sym] = { pnl: scaleVal(sv.pnlCents), trades: sv.trades };
     }
-    days[dateStr] = {
-      pnl: Math.round(d.pnlCents) / 100,
-      grossProfit: Math.round(d.grossProfitCents) / 100,
-      grossLoss: Math.round(d.grossLossCents) / 100,
+    const dayDto: PublicPnlDayDto = {
+      pnl: scaleVal(d.pnlCents),
+      grossProfit: scaleVal(d.grossProfitCents),
+      grossLoss: scaleVal(d.grossLossCents),
       trades: d.trades,
       wins: d.wins,
       losses: d.losses,
       symbols,
       fills: d.fills,
     };
+    if (showDisc) {
+      dayDto.inHoursCount = d.inHoursCount;
+      dayDto.outOfHoursCount = d.outOfHoursCount;
+      dayDto.maxLossBreach = maxLossCents > 0 && d.pnlCents < -maxLossCents;
+      const dSess = sessByDate.get(dateStr);
+      if (dSess && dSess.length > 0) {
+        dayDto.sessions = dSess.map((s) => s.dto);
+      }
+    }
+    days[dateStr] = dayDto;
   }
   return days;
 }
@@ -2464,7 +2615,7 @@ export async function getPublicPnlByShareId(
 
   // 1. Primary: per-account share link
   const acct = await env.DB.prepare(
-    `SELECT id, trader_id, firm, label, platform, stage, size_usd, daily_max_loss_cents, pnl_share_id, pnl_visibility, pnl_title, pnl_stage_label
+    `SELECT id, trader_id, firm, label, platform, stage, size_usd, daily_max_loss_cents, pnl_share_id, pnl_visibility, pnl_title, pnl_stage_label, pnl_unit, pnl_r_cents, pnl_show_discipline
      FROM journal_accounts
      WHERE pnl_share_id = ?
      LIMIT 1`
@@ -2483,6 +2634,9 @@ export async function getPublicPnlByShareId(
       pnl_visibility: string | null;
       pnl_title: string | null;
       pnl_stage_label: string | null;
+      pnl_unit: string | null;
+      pnl_r_cents: number | null;
+      pnl_show_discipline: number | null;
     }>();
 
   const buildRankDaysFromRaw = (
@@ -2514,7 +2668,18 @@ export async function getPublicPnlByShareId(
   };
 
   if (acct) {
-    const [fillsRes, liveSess, closedSessRes] = await Promise.all([
+    const showDiscipline = Boolean(acct.pnl_show_discipline);
+    const displayUnit = normalizePnlDisplayUnit(acct.pnl_unit);
+    const resolvedRCents =
+      displayUnit === "rr"
+        ? (acct.pnl_r_cents && acct.pnl_r_cents > 0
+            ? acct.pnl_r_cents
+            : acct.daily_max_loss_cents > 0
+            ? acct.daily_max_loss_cents
+            : 10000)
+        : null;
+
+    const [fillsRes, liveSess, closedSessRes, windowsRes] = await Promise.all([
       env.DB.prepare(
         `SELECT trade_date, symbol, pnl_cents, fill_time_utc5
          FROM journal_fills
@@ -2534,13 +2699,30 @@ export async function getPublicPnlByShareId(
         .bind(acct.id, acct.trader_id || "")
         .first<{ start_utc5: string; started_at: number }>(),
       env.DB.prepare(
-        `SELECT trade_date, start_utc5, end_utc5
+        `SELECT trade_date, start_utc5, end_utc5, total_hours, mood_log_json
          FROM journal_sessions
          WHERE status = 'closed'
-           AND (account_id = ? OR (trader_id IS NOT NULL AND trader_id = ?))`
+           AND (account_id = ? OR (trader_id IS NOT NULL AND trader_id = ?))
+         ORDER BY trade_date ASC, start_utc5 ASC`
       )
         .bind(acct.id, acct.trader_id || "")
-        .all<{ trade_date: string; start_utc5: string; end_utc5: string | null }>(),
+        .all<{
+          trade_date: string;
+          start_utc5: string;
+          end_utc5: string | null;
+          total_hours: number;
+          mood_log_json: string | null;
+        }>(),
+      showDiscipline && acct.trader_id
+        ? env.DB.prepare(
+            `SELECT name, start_utc5, end_utc5
+             FROM journal_windows
+             WHERE trader_id = ?
+             ORDER BY sort_order ASC, created_at ASC`
+          )
+            .bind(acct.trader_id)
+            .all<{ name: string; start_utc5: string; end_utc5: string }>()
+        : Promise.resolve({ results: [] as Array<{ name: string; start_utc5: string; end_utc5: string }> }),
     ]);
 
     const override = normalizePnlStageBadge(acct.pnl_stage_label);
@@ -2564,6 +2746,11 @@ export async function getPublicPnlByShareId(
       title: acct.pnl_title || null,
       accountName,
       stageBadge: resolvedStageBadge,
+      displayUnit,
+      showDiscipline,
+      tradingWindows: showDiscipline
+        ? windowsRes.results.map((w) => ({ name: w.name, startUtc5: w.start_utc5, endUtc5: w.end_utc5 }))
+        : undefined,
       activeSession: liveSess
         ? { startUtc5: liveSess.start_utc5, startedTs: Number(liveSess.started_at || 0) }
         : null,
@@ -2575,7 +2762,12 @@ export async function getPublicPnlByShareId(
           label: "",
           platform: acct.platform,
           stage: acct.stage,
-          days: aggregatePublicFills(fillsRes.results),
+          days: aggregatePublicFills(fillsRes.results, {
+            rCents: resolvedRCents,
+            showDiscipline,
+            dailyMaxLossCents: acct.daily_max_loss_cents,
+            closedSessions: closedSessRes.results,
+          }),
           rank: acctRank,
         },
       ],

@@ -1,6 +1,6 @@
 import { JournalBootstrapDto } from "./journal";
 import { getRankIconsJson, RANK_CSS } from "./ranks";
-import { GITHUB_REPO_URL } from "./ui";
+import { GITHUB_REPO_URL, GITHUB_STAR_BTN } from "./ui";
 
 function safeJson(data: unknown): string {
   return JSON.stringify(data).replace(/</g, "\\u003c").replace(/>/g, "\\u003e");
@@ -422,6 +422,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 @media(hover:hover){.code-copy-btn:hover{background:var(--soft-hover)}}
 .sync-note{font-size:11.5px;color:var(--muted);line-height:1.4}
 .sync-note button{background:none;border:none;padding:0;color:var(--ink);font-weight:600;text-decoration:underline;text-underline-offset:2px;cursor:pointer;font-family:inherit;font-size:inherit}
+.gh-star-btn{border:1px solid var(--border);background:var(--surface);color:var(--ink);font-size:11px;font-weight:600;padding:4px 9px;border-radius:8px;display:inline-flex;align-items:center;gap:4px;font-family:inherit;text-decoration:none;white-space:nowrap;flex-shrink:0;transition:background .12s,border-color .12s}
+@media(hover:hover){.gh-star-btn:hover{background:var(--soft);border-color:#d4d4d0;text-decoration:none}.gh-star-btn:hover .gh-star-ico{color:#d97706}}
+.gh-star-btn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.gh-star-ico{color:var(--subtle);transition:color .12s}
 ${RANK_CSS}
 </style>
 </head>
@@ -580,8 +584,8 @@ ${RANK_CSS}
     </section>
   </main>
   <footer class="j-foot">
-    <span>UTC-5 · <a href="/ranks">Ranks</a> · <a href="/methodology">How it works</a> · <a href="${GITHUB_REPO_URL}" target="_blank" rel="noopener noreferrer">GitHub</a></span>
-    <a href="/">walloftrade.com</a>
+    <span>UTC-5 · <a href="/ranks">Ranks</a> · <a href="/methodology">How it works</a></span>
+    ${GITHUB_STAR_BTN}
   </footer>
 </div>
 
@@ -1107,6 +1111,29 @@ ${RANK_CSS}
     <div class="pnl-sec">
       <div class="pnl-lbl">Account Stage Badge</div>
       <div id="pnlShareStageRow" class="pnl-stage-row"></div>
+    </div>
+
+    <div class="pnl-sec">
+      <div class="pnl-lbl">Display Unit</div>
+      <div id="pnlShareUnitGrid" class="pnl-vis-grid"></div>
+      <div id="pnlShareRRow" class="rr-row" style="display:none;margin-top:7px;margin-bottom:0;">
+        <div style="min-width:0;">
+          <label for="pnlShareRInput" style="font-size:12px;font-weight:600;color:var(--ink);display:block;">1R Risk Unit ($)</label>
+          <div id="pnlShareRHint" class="mono" style="font-size:11px;color:var(--muted);margin-top:1px;">Hides all $ amounts on the public page</div>
+        </div>
+        <input type="number" id="pnlShareRInput" class="mono" min="1" step="any" placeholder="100" inputmode="decimal" />
+      </div>
+    </div>
+
+    <div class="pnl-sec">
+      <div class="pnl-lbl">Discipline Data</div>
+      <label id="pnlShareDiscRow" class="pnl-acct-row" for="pnlShareDiscCheck">
+        <div style="min-width:0;">
+          <div style="font-size:12px;font-weight:600;color:var(--ink);line-height:1.25;">Include discipline data</div>
+          <div class="mono" style="font-size:11px;color:var(--muted);margin-top:2px;line-height:1.3;">Shares in-hours %, max-loss compliance, trading windows, session hours &amp; mood trails</div>
+        </div>
+        <input type="checkbox" id="pnlShareDiscCheck" onchange="setDraftPnlDiscipline(this.checked)" />
+      </label>
     </div>
 
     <div class="pnl-sec">
@@ -2033,7 +2060,7 @@ function render(pinEnd = true) {
         + '<span class="onboard-chev" aria-hidden="true">›</span>'
         + '</button>'
         + '</div>'
-        + '<div class="onboard-foot"><span>Open-source journal &amp; sync extension</span><a href="${GITHUB_REPO_URL}" target="_blank" rel="noopener noreferrer" style="color:var(--ink);font-weight:600;text-decoration:none;white-space:nowrap;">GitHub ↗</a></div>'
+        + '<div class="onboard-foot"><span>Open-source journal &amp; sync extension</span>${GITHUB_STAR_BTN}</div>'
         + '</div>';
     } else {
       onboardEl.style.display = "none";
@@ -5358,6 +5385,8 @@ let PNL_SHARE_CFG = null;
 let DRAFT_PNL_VIS = 'public';
 let DRAFT_PNL_ACCT_ID = null;
 let DRAFT_PNL_STAGE = null;
+let DRAFT_PNL_UNIT = 'usd';
+let DRAFT_PNL_DISC = false;
 
 function escPnlHtml(s) {
   return String(s || '')
@@ -5380,6 +5409,8 @@ async function loadPnlShareConfig(accountId) {
     DRAFT_PNL_ACCT_ID = d.config.activeAccountId || null;
     DRAFT_PNL_VIS = d.config.visibility || 'public';
     DRAFT_PNL_STAGE = d.config.stageBadge || null;
+    DRAFT_PNL_UNIT = d.config.displayUnit === 'rr' ? 'rr' : 'usd';
+    DRAFT_PNL_DISC = Boolean(d.config.showDiscipline);
     if (msg) msg.textContent = '';
     renderPnlShareSheet(true);
   } catch (err) {
@@ -5446,6 +5477,42 @@ function renderPnlShareSheet(resetTitle) {
     }).join('');
   }
 
+  const unitOptions = [
+    { id: 'usd', label: '$ USD', desc: 'Show exact dollar PnL' },
+    { id: 'rr', label: 'R Multiple', desc: 'Show RR only · hides $' }
+  ];
+  const unitGrid = document.getElementById('pnlShareUnitGrid');
+  if (unitGrid) {
+    unitGrid.innerHTML = unitOptions.map(function (opt) {
+      const on = DRAFT_PNL_UNIT === opt.id;
+      return '<button type="button" class="pnl-vis-btn' + (on ? ' on' : '') + '" onclick="setDraftPnlUnit(\\'' + opt.id + '\\')">'
+        + '<div class="pv-t">' + escPnlHtml(opt.label) + '</div>'
+        + '<div class="pv-d mono">' + escPnlHtml(opt.desc) + '</div>'
+        + '</button>';
+    }).join('');
+  }
+  const rRow = document.getElementById('pnlShareRRow');
+  const rInput = document.getElementById('pnlShareRInput');
+  const rHint = document.getElementById('pnlShareRHint');
+  const defaultR = PNL_SHARE_CFG.dailyMaxLossUsd && Number(PNL_SHARE_CFG.dailyMaxLossUsd) > 0 ? Number(PNL_SHARE_CFG.dailyMaxLossUsd) : 100;
+  if (rRow) rRow.style.display = DRAFT_PNL_UNIT === 'rr' ? 'flex' : 'none';
+  if (rInput) {
+    rInput.placeholder = String(defaultR);
+    if (resetTitle || document.activeElement !== rInput) {
+      rInput.value = PNL_SHARE_CFG.rUnitUsd && Number(PNL_SHARE_CFG.rUnitUsd) > 0 ? String(PNL_SHARE_CFG.rUnitUsd) : '';
+    }
+  }
+  if (rHint) {
+    rHint.textContent = (PNL_SHARE_CFG.dailyMaxLossUsd && Number(PNL_SHARE_CFG.dailyMaxLossUsd) > 0)
+      ? ('Blank = daily max loss ($' + defaultR + ') · hides $')
+      : 'Blank = $100 default · hides $';
+  }
+
+  const discCheck = document.getElementById('pnlShareDiscCheck');
+  const discRow = document.getElementById('pnlShareDiscRow');
+  if (discCheck) discCheck.checked = Boolean(DRAFT_PNL_DISC);
+  if (discRow) discRow.classList.toggle('on', Boolean(DRAFT_PNL_DISC));
+
   const visOptions = [
     { id: 'public', label: 'Public', desc: 'Anyone with link' },
     { id: 'view_once', label: 'View Once', desc: '1 guest view, then sign in' },
@@ -5466,6 +5533,16 @@ function renderPnlShareSheet(resetTitle) {
 
 function setDraftPnlStage(val) {
   DRAFT_PNL_STAGE = val === 'auto' ? null : val;
+  renderPnlShareSheet(false);
+}
+
+function setDraftPnlUnit(unit) {
+  DRAFT_PNL_UNIT = unit === 'rr' ? 'rr' : 'usd';
+  renderPnlShareSheet(false);
+}
+
+function setDraftPnlDiscipline(checked) {
+  DRAFT_PNL_DISC = Boolean(checked);
   renderPnlShareSheet(false);
 }
 
@@ -5525,6 +5602,16 @@ async function savePnlShareConfig() {
   const btn = document.getElementById('pnlShareSaveBtn');
   const msg = document.getElementById('pnlShareMsg');
   const titleInput = document.getElementById('pnlShareTitleInput');
+  const rInput = document.getElementById('pnlShareRInput');
+  let rUnitUsd = null;
+  if (rInput && rInput.value.trim() !== '') {
+    const parsed = Number(rInput.value.trim());
+    if (!Number.isFinite(parsed) || parsed <= 0) {
+      if (msg) { msg.style.color = 'var(--r)'; msg.textContent = '1R risk unit must be a positive number.'; }
+      return;
+    }
+    rUnitUsd = parsed;
+  }
   if (btn) btn.disabled = true;
   if (msg) { msg.style.color = 'var(--muted)'; msg.textContent = 'Saving…'; }
   try {
@@ -5535,7 +5622,10 @@ async function savePnlShareConfig() {
         accountId: DRAFT_PNL_ACCT_ID,
         visibility: DRAFT_PNL_VIS,
         title: titleInput ? titleInput.value : null,
-        stageBadge: DRAFT_PNL_STAGE
+        stageBadge: DRAFT_PNL_STAGE,
+        displayUnit: DRAFT_PNL_UNIT,
+        rUnitUsd: rUnitUsd,
+        showDiscipline: DRAFT_PNL_DISC
       })
     });
     const d = await r.json();
@@ -5544,6 +5634,8 @@ async function savePnlShareConfig() {
     DRAFT_PNL_ACCT_ID = d.config.activeAccountId || DRAFT_PNL_ACCT_ID;
     DRAFT_PNL_VIS = d.config.visibility;
     DRAFT_PNL_STAGE = d.config.stageBadge || null;
+    DRAFT_PNL_UNIT = d.config.displayUnit === 'rr' ? 'rr' : 'usd';
+    DRAFT_PNL_DISC = Boolean(d.config.showDiscipline);
     renderPnlShareSheet(true);
     if (msg) { msg.style.color = 'var(--g)'; msg.textContent = 'Saved for this account.'; }
   } catch (err) {

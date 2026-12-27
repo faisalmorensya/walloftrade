@@ -8,7 +8,7 @@ Project guidelines, recent architecture notes, and verification rules for coding
 - **Trading Journal (`/journal`)**: Multi-tenant trading discipline & session journal with UTC-5 window auditing, stage tracking (`eval`, `funded`, `live`, `blown`), customizable account sizes (presets: `5k`, `10k`, `25k`, `50k`, `100k`, `150k` plus manual entry), mood/BPM telemetry, and shareable read-only PnL calendar links (`/pnl/<id>`).
 - **Verified Prop-Firm Payout Wall (`/@handle`)**: Public/private trader walls with cryptographic payout verification, Hyperliquid wallet claims, and trader ranks.
 - **Chrome Auto-Sync Extension (`extension/`)**: Manifest V3 extension auto-syncing closed trades from TradingView (Paper, Tradovate, TopstepX, Tradeify) and Vest Markets via personal Sync Keys (`wot_...`).
-- **MCP Server (`/mcp`)**: Remote Model Context Protocol server (`src/mcp.ts`, `src/mcp_auth.ts`) supporting 12 tools for querying/logging trades, managing accounts/sessions, and email-verified device-code onboarding (`wot_register_start`, `wot_register_poll`).
+- **MCP Server (`/mcp`)**: Remote Model Context Protocol server (`src/mcp.ts`, `src/mcp_auth.ts`) supporting 15 tools for querying/logging trades, managing accounts/sessions, listing/verifying payouts, and email-verified device-code onboarding (`wot_register_start`, `wot_register_poll`).
 
 ## Repository Map
 
@@ -21,7 +21,7 @@ Project guidelines, recent architecture notes, and verification rules for coding
 - `src/auth.ts`, `src/billing.ts`, `src/verify.ts`, `src/x_oauth.ts`, `src/types.ts` — Auth, Polar billing, verification, X OAuth, shared types
 - `extension/` — WallOfTrade Sync Chrome extension (MV3)
 - `schema.sql` — Complete schema for fresh local D1 installs (`npm run db:local`)
-- `migrations/` — Incremental remote D1 migrations (`migration_002.sql` through `migration_018.sql`)
+- `migrations/` — Incremental remote D1 migrations (`migration_002.sql` through `migration_019.sql`)
 - `wrangler.example.toml` — Sanitized Cloudflare Workers config template (`wrangler.toml` is gitignored)
 
 ## Recent Project Decisions & Notes

@@ -673,6 +673,9 @@ export default {
         visibility?: string;
         title?: string | null;
         stageBadge?: string | null;
+        displayUnit?: string;
+        rUnitUsd?: number | null;
+        showDiscipline?: boolean;
       };
       const res = await updatePnlShareConfig(env, access.trader.id, body);
       return json(res, res.ok ? 200 : 400);

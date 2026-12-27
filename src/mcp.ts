@@ -1,4 +1,5 @@
-import { Env } from "./types";
+import { Env, PayoutRow, TraderRow } from "./types";
+import { isEmailLinked } from "./auth";
 import {
   authenticateApiToken,
   ExtensionFillInput,
@@ -11,8 +12,17 @@ import {
   upsertJournalAccount,
 } from "./journal";
 import { pollMcpRegistration, startMcpRegistration } from "./mcp_auth";
+import { generateAndCacheCard } from "./ui";
+import { verifyDkimEml, verifyOnChainTx } from "./verify";
 
 const MCP_PROTOCOL_VERSION = "2025-03-26";
+const MAX_EML_BYTES = 2 * 1024 * 1024;
+
+function shortPayoutId(): string {
+  const chars = "abcdefghjkmnpqrstuvwxyz23456789";
+  const bytes = crypto.getRandomValues(new Uint8Array(10));
+  return "wot-" + [...bytes].map((b) => chars[b % chars.length]).join("");
+}
 
 const CORS_HEADERS = {
   "Content-Type": "application/json",
@@ -288,6 +298,50 @@ const TOOLS = [
       additionalProperties: false,
     },
     annotations: { readOnlyHint: false, idempotentHint: false },
+  },
+  {
+    name: "wot_list_payouts",
+    description:
+      "List the trader's cryptographically verified payouts on WallOfTrade (id, firm, amountUsd, tier, label, verifiedAt, proofUrl) newest first.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        limit: { type: "number", description: "Max payouts to return (default 50, max 200)." },
+      },
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true, idempotentHint: true },
+  },
+  {
+    name: "wot_verify_payout_tx",
+    description:
+      "Tier 1 payout verification: verify an Arbitrum One or Base USDC/USDT payout transaction on-chain against the trader's verified wallet and publish it to WallOfTrade (anti-replay protected). Set previewOnly=true to verify without saving.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        txHash: { type: "string", description: "On-chain transaction hash (0x...) on Arbitrum One or Base." },
+        firm: { type: "string", description: "Prop firm or payout source name (e.g. Tradeify, FTMO, Topstep, MyFundedFutures, Riseworks)." },
+        previewOnly: { type: "boolean", description: "Optional: if true, verifies on-chain and returns detected amount/network without publishing." },
+      },
+      required: ["txHash", "firm"],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, idempotentHint: true },
+  },
+  {
+    name: "wot_verify_payout_eml",
+    description:
+      "Tier 2 payout verification: verify a raw DKIM-signed payout confirmation email (.eml) against the trader's linked email and publish it to WallOfTrade (anti-replay protected; raw email is discarded immediately after verification).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        rawEml: { type: "string", description: "Raw RFC-5322 .eml email source (including DKIM-Signature headers, max 2 MB)." },
+        firm: { type: "string", description: "Optional prop firm name hint (e.g. FTMO, Tradeify, Riseworks)." },
+      },
+      required: ["rawEml"],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, idempotentHint: true },
   },
   {
     name: "wot_register_poll",
@@ -774,6 +828,134 @@ export async function handleMcpRequest(req: Request, env: Env): Promise<Response
           endBpm: typeof args.endBpm === "number" ? args.endBpm : undefined,
         });
         return rpcResult(id, res.ok ? toolOk(res) : toolErr(res.error || "Failed to stop session."));
+      }
+
+      if (toolName === "wot_list_payouts") {
+        const limit = Math.max(1, Math.min(200, Math.round(Number(args.limit) || 50)));
+        const baseUrl = env.APP_URL.replace(/\/$/, "");
+        const rows = await env.DB.prepare(
+          `SELECT id, firm, amount_cents, tier, label, verified_at
+           FROM payouts
+           WHERE trader_id = ?
+           ORDER BY verified_at DESC
+           LIMIT ?`
+        )
+          .bind(auth.traderId, limit)
+          .all<{ id: string; firm: string; amount_cents: number; tier: number; label: string; verified_at: number }>();
+        const payouts = rows.results.map((r) => ({
+          id: r.id,
+          firm: r.firm,
+          amountUsd: Number((r.amount_cents / 100).toFixed(2)),
+          tier: r.tier,
+          label: r.label,
+          verifiedAt: r.verified_at,
+          proofUrl: `${baseUrl}/p/${r.id}`,
+        }));
+        const totalUsd = Number(
+          (rows.results.reduce((acc, r) => acc + Number(r.amount_cents || 0), 0) / 100).toFixed(2)
+        );
+        return rpcResult(id, toolOk({ ok: true, handle: auth.handle, count: payouts.length, totalUsd, payouts }));
+      }
+
+      if (toolName === "wot_verify_payout_tx" || toolName === "wot_verify_payout_eml") {
+        const trader = await env.DB.prepare("SELECT * FROM traders WHERE id = ?")
+          .bind(auth.traderId)
+          .first<TraderRow>();
+        if (!trader) {
+          return rpcResult(id, toolErr("Trader account not found."));
+        }
+
+        const baseUrl = env.APP_URL.replace(/\/$/, "");
+        let result;
+        if (toolName === "wot_verify_payout_tx") {
+          const txHash = typeof args.txHash === "string" ? args.txHash.trim() : "";
+          const firm = typeof args.firm === "string" && args.firm.trim() ? args.firm.trim() : "Tradeify";
+          if (!txHash) return rpcResult(id, toolErr("txHash is required."));
+          result = await verifyOnChainTx(txHash, firm, trader.wallet_hash, env);
+          if (!result.ok) {
+            return rpcResult(id, toolErr(result.error || "Could not verify transaction."));
+          }
+          if (args.previewOnly === true) {
+            return rpcResult(id, toolOk({
+              ok: true,
+              preview: true,
+              firm: result.firm,
+              amountUsd: Number(((result.amountCents || 0) / 100).toFixed(2)),
+              label: result.label,
+              network: result.network,
+              tokenSymbol: result.tokenSymbol,
+              trail: result.trail || [],
+            }));
+          }
+        } else {
+          if (!isEmailLinked(trader)) {
+            return rpcResult(
+              id,
+              toolErr("Confirm your payout email on /verify first so we can verify the email recipient matches your wall.")
+            );
+          }
+          const rawEml = typeof args.rawEml === "string" ? args.rawEml : "";
+          if (!rawEml.trim()) return rpcResult(id, toolErr("rawEml is required."));
+          if (rawEml.length > MAX_EML_BYTES) {
+            return rpcResult(id, toolErr("Email file is too large (max 2 MB)."));
+          }
+          const firm = typeof args.firm === "string" ? args.firm.trim() : "";
+          result = await verifyDkimEml(rawEml, trader.email_hash, firm, env);
+        }
+
+        if (!result.ok || !result.proofHash || !result.amountCents || !result.tier || !result.firm || !result.label) {
+          return rpcResult(id, toolErr(result.error || "Verification failed."));
+        }
+
+        const payout: PayoutRow = {
+          id: shortPayoutId(),
+          trader_id: trader.id,
+          firm: result.firm,
+          amount_cents: result.amountCents,
+          tier: result.tier,
+          label: result.label,
+          proof_hash: result.proofHash,
+          trail_json: JSON.stringify(result.trail || []),
+          r2_card_key: null,
+          verified_at: Math.floor(Date.now() / 1000),
+        };
+
+        payout.r2_card_key = await generateAndCacheCard(payout, trader.handle, 0, 0, env);
+
+        try {
+          await env.DB.prepare(
+            `INSERT INTO payouts (id, trader_id, firm, amount_cents, tier, label, proof_hash, trail_json, r2_card_key, verified_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          )
+            .bind(
+              payout.id,
+              payout.trader_id,
+              payout.firm,
+              payout.amount_cents,
+              payout.tier,
+              payout.label,
+              payout.proof_hash,
+              payout.trail_json,
+              payout.r2_card_key,
+              payout.verified_at
+            )
+            .run();
+        } catch {
+          return rpcResult(id, toolErr("This payout proof was already submitted (anti-replay)."));
+        }
+
+        return rpcResult(id, toolOk({
+          ok: true,
+          id: payout.id,
+          firm: payout.firm,
+          amountUsd: Number((payout.amount_cents / 100).toFixed(2)),
+          tier: payout.tier,
+          label: payout.label,
+          verifiedAt: payout.verified_at,
+          proofUrl: `${baseUrl}/p/${payout.id}`,
+          wallUrl: `${baseUrl}/@${trader.handle}`,
+          trail: result.trail || [],
+        }));
       }
 
       return rpcError(id, -32601, `Unknown tool: ${toolName}`);

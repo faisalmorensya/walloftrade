@@ -183,8 +183,14 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .day.loss{background:var(--rbg);border-color:var(--rb)}
 .day.flat{background:var(--subtle-bg);border-color:var(--line)}
 .day.today{box-shadow:inset 0 0 0 1.5px var(--ink)}
+.day.breach{border-style:dashed;border-color:var(--a)}
+.day-top{display:flex;align-items:center;justify-content:space-between;gap:2px;padding:0 1px}
 .day-d{font-size:11px;font-weight:600;color:var(--faint);line-height:1;padding:0 1px}
+.day-top .day-d{padding:0}
 .day.has .day-d{color:var(--muted)}
+.day-badge{font-size:9.5px;font-weight:700;line-height:1;flex-shrink:0}
+.day-badge.ok{color:var(--g)}
+.day-badge.warn{color:var(--a)}
 .day-p{font-size:11px;font-weight:700;text-align:center;line-height:1.1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .day-t{font-size:11px;color:var(--muted);text-align:center;line-height:1}
 .wk{min-height:48px;border-radius:8px;border:1px solid var(--line);background:var(--surface);padding:4px 3px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;min-width:0}
@@ -193,6 +199,29 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .wk-l{font-size:11px;font-weight:600;color:var(--faint)}
 .wk-p{font-size:11px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
 .wk-d{font-size:11px;color:var(--faint)}
+
+/* Discipline Strip & Modal Details */
+.disc-card{margin-top:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow:hidden}
+.disc-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 12px;border-bottom:1px solid var(--line);background:var(--subtle-bg);font-size:11px;font-weight:600;color:var(--muted);letter-spacing:.03em;text-transform:uppercase}
+.disc-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.disc-cell{padding:9px 10px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:2px;min-width:0}
+.disc-cell:last-child{border-right:none}
+.disc-l{font-size:10.5px;font-weight:600;color:var(--faint);text-transform:uppercase;letter-spacing:.02em}
+.disc-v{font-size:14px;font-weight:700;line-height:1.2;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.disc-s{font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.disc-wins{display:flex;align-items:center;gap:5px;flex-wrap:wrap;padding:7px 12px;border-top:1px solid var(--line);font-size:11px;color:var(--muted)}
+.disc-win-chip{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:6px;background:var(--subtle-bg);color:var(--ink);font-size:10.5px;font-weight:600}
+.m-disc{margin-bottom:12px;padding:10px 12px;border-radius:10px;background:var(--subtle-bg);border:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.m-disc-badges{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.m-sess-list{display:flex;flex-direction:column;gap:6px}
+.m-sess-item{background:#fff;border:1px solid var(--line);border-radius:8px;padding:7px 9px;display:flex;flex-direction:column;gap:5px}
+.m-sess-top{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:11px;color:var(--ink)}
+.m-mood-trail{display:flex;align-items:center;gap:4px;overflow-x:auto;scrollbar-width:none;padding-bottom:1px}
+.m-mood-trail::-webkit-scrollbar{display:none}
+.m-mood-chip{display:inline-flex;align-items:center;gap:3px;padding:2px 6px;border-radius:999px;background:var(--subtle-bg);border:1px solid var(--line);font-size:10.5px;color:var(--muted);white-space:nowrap;flex-shrink:0}
+.fill-ih{display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;margin-left:5px;padding:1px 4px;border-radius:4px;line-height:1.1}
+.fill-ih.ok{background:var(--gbg);color:var(--g)}
+.fill-ih.out{background:var(--abg);color:var(--a)}
 
 /* Empty State & Footer */
 .empty-box{margin-top:20px;border:1px dashed var(--line-strong);border-radius:12px;padding:24px 16px;text-align:center}
@@ -240,10 +269,19 @@ export function renderPublicPnlHtml(
     ? `<span class="tag" style="background:var(--gbg);color:var(--g);border:1px solid var(--gb);"><span class="dot-g" aria-hidden="true"></span>Live</span>`
     : "";
 
+  const isRr = data.displayUnit === "rr";
+  const showDiscipline = Boolean(data.showDiscipline);
+  const unitBadgeHtml = isRr ? `<span class="tag neutral mono">R-Multiple</span>` : "";
+  const metaLeftParts = [stageBadgeHtml, acctSubHtml, unitBadgeHtml].filter(Boolean);
+  const metaLeftHtml = metaLeftParts.join(`<span class="meta-sep" aria-hidden="true">·</span>`);
+
   const payload = {
     shareId: data.shareId,
     title,
     visibility: data.visibility,
+    displayUnit: isRr ? "rr" : "usd",
+    showDiscipline,
+    tradingWindows: showDiscipline ? (data.tradingWindows || []) : [],
     todayUtc5: data.todayUtc5,
     activeSession: data.activeSession || null,
     accounts: data.accounts,
@@ -284,7 +322,7 @@ export function renderPublicPnlHtml(
     <div style="flex-shrink:0;">${rightAction}</div>
   </header>
   <div class="meta-bar" id="pubMetaBar">
-    <div class="meta-left" id="pubMetaLeft">${stageBadgeHtml}${stageBadgeHtml && acctSubHtml ? `<span class="meta-sep" aria-hidden="true">·</span>` : ""}${acctSubHtml}</div>
+    <div class="meta-left" id="pubMetaLeft">${metaLeftHtml}</div>
     <span id="pubRankSlot" style="display:inline-flex;align-items:center;flex-shrink:0;"></span>
   </div>
 
@@ -308,9 +346,10 @@ export function renderPublicPnlHtml(
       <button type="button" class="top-link" style="padding:4px 10px;font-size:11.5px;cursor:pointer;" onclick="closeDayModal()">Close</button>
     </div>
     <div style="display:flex;align-items:baseline;justify-content:space-between;padding:12px 14px;border-radius:10px;background:var(--subtle-bg);border:1px solid var(--line);margin-bottom:12px;">
-      <span class="mono num" style="font-size:22px;font-weight:700;" id="mPnl">$0</span>
+      <span class="mono num" style="font-size:22px;font-weight:700;" id="mPnl">${isRr ? "0R" : "$0"}</span>
       <span class="mono" style="font-size:11px;color:var(--muted);" id="mStats">0 trades</span>
     </div>
+    <div id="mDisc" style="display:none;"></div>
     <div id="mSyms" style="max-height:320px;overflow-y:auto;"></div>
   </div>
 </div>
@@ -337,6 +376,20 @@ const DATA = ${safeJson(payload)};
 const RANK_META = ${getRankIconsJson()};
 const ACCOUNTS = Array.isArray(DATA.accounts) ? DATA.accounts : [];
 const TODAY_STR = DATA.todayUtc5 || new Date().toISOString().slice(0, 10);
+const IS_RR = DATA.displayUnit === "rr";
+const SHOW_DISC = Boolean(DATA.showDiscipline);
+const TRADING_WINDOWS = Array.isArray(DATA.tradingWindows) ? DATA.tradingWindows : [];
+const MOOD_MAP = {
+  calm: { em: "😌", lb: "Calm" },
+  focused: { em: "🎯", lb: "Focused" },
+  anxious: { em: "😬", lb: "Anxious" },
+  tilted: { em: "😤", lb: "Tilted" },
+  fomo: { em: "🔥", lb: "FOMO" },
+  tired: { em: "🥱", lb: "Tired" },
+  disciplined: { em: "✅", lb: "Disciplined" },
+  greedy: { em: "🤑", lb: "Greedy" },
+  drained: { em: "😮‍💨", lb: "Drained" }
+};
 
 function pad2(n) { return String(n).padStart(2, "0"); }
 function escHtml(s) {
@@ -351,6 +404,11 @@ function escHtml(s) {
 function fmtSigned(v) {
   const n = Number(v || 0);
   const abs = Math.abs(n);
+  if (IS_RR) {
+    if (abs < 0.005) return "0R";
+    const sign = n > 0 ? "+" : "-";
+    return sign + abs.toFixed(2).replace(/\\.00$/, "").replace(/(\\.\\d)0$/, "$1") + "R";
+  }
   const sign = n > 0 ? "+" : n < 0 ? "-" : "";
   if (abs >= 1000) return sign + "$" + abs.toLocaleString("en-US", { maximumFractionDigits: 0 });
   if (Number.isInteger(abs)) return sign + "$" + abs;
@@ -360,6 +418,11 @@ function fmtSigned(v) {
 function fmtCompact(v) {
   const n = Number(v || 0);
   const abs = Math.abs(n);
+  if (IS_RR) {
+    if (abs < 0.05) return "0R";
+    const sign = n > 0 ? "+" : "-";
+    return sign + abs.toFixed(1).replace(/\\.0$/, "") + "R";
+  }
   const sign = n > 0 ? "+" : n < 0 ? "-" : "";
   if (abs >= 10000) return sign + "$" + (abs / 1000).toFixed(1) + "k";
   if (abs >= 1000) return sign + "$" + (abs / 1000).toFixed(2).replace(/\\.00$/, "") + "k";
@@ -413,7 +476,7 @@ function getActiveDaysMap() {
   ACCOUNTS.forEach((acct) => {
     Object.entries(acct.days || {}).forEach(([ds, d]) => {
       if (!combined[ds]) {
-        combined[ds] = { pnl: 0, grossProfit: 0, grossLoss: 0, trades: 0, wins: 0, losses: 0, symbols: {}, fills: [] };
+        combined[ds] = { pnl: 0, grossProfit: 0, grossLoss: 0, trades: 0, wins: 0, losses: 0, symbols: {}, fills: [], inHoursCount: 0, outOfHoursCount: 0, maxLossBreach: false, sessions: [] };
       }
       combined[ds].pnl = Math.round((combined[ds].pnl + Number(d.pnl || 0)) * 100) / 100;
       combined[ds].grossProfit = Math.round((combined[ds].grossProfit + Number(d.grossProfit || 0)) * 100) / 100;
@@ -421,6 +484,10 @@ function getActiveDaysMap() {
       combined[ds].trades += Number(d.trades || 0);
       combined[ds].wins += Number(d.wins || 0);
       combined[ds].losses += Number(d.losses || 0);
+      if (typeof d.inHoursCount === "number") combined[ds].inHoursCount += d.inHoursCount;
+      if (typeof d.outOfHoursCount === "number") combined[ds].outOfHoursCount += d.outOfHoursCount;
+      if (d.maxLossBreach) combined[ds].maxLossBreach = true;
+      if (Array.isArray(d.sessions)) combined[ds].sessions.push(...d.sessions);
       Object.entries(d.symbols || {}).forEach(([sym, info]) => {
         if (!combined[ds].symbols[sym]) combined[ds].symbols[sym] = { pnl: 0, trades: 0 };
         combined[ds].symbols[sym].pnl = Math.round((combined[ds].symbols[sym].pnl + Number(info.pnl || 0)) * 100) / 100;
@@ -476,6 +543,48 @@ function openDayModal(dateKey) {
   const plural = (n, one, many) => n + " " + (n === 1 ? one : many);
   document.getElementById("mStats").textContent = plural(d.trades, "trade", "trades") + " · " + d.wins + "W/" + d.losses + "L (" + wr + "%)";
 
+  const discEl = document.getElementById("mDisc");
+  if (discEl) {
+    if (SHOW_DISC) {
+      const ih = Number(d.inHoursCount || 0);
+      const oh = Number(d.outOfHoursCount || 0);
+      const timed = ih + oh;
+      const badges = [];
+      if (timed > 0) {
+        const ihPct = Math.round((ih / timed) * 100);
+        badges.push('<span class="tag ' + (oh === 0 ? 'green' : 'amber') + ' mono">' + (oh === 0 ? '✓ ' : '! ') + ih + '/' + timed + ' in-hours (' + ihPct + '%)</span>');
+      }
+      badges.push(d.maxLossBreach
+        ? '<span class="tag red mono">! Daily max loss breached</span>'
+        : '<span class="tag green mono">✓ Within daily max loss</span>'
+      );
+      const sessList = Array.isArray(d.sessions) ? d.sessions : [];
+      const sessHtml = sessList.length ? ('<div class="m-sess-list">' + sessList.map((s) => {
+        const range = escHtml(s.startUtc5 || "—") + '–' + escHtml(s.endUtc5 || "live");
+        const hrs = Number(s.hours || 0);
+        const hrsTxt = hrs > 0 ? (hrs.toFixed(1).replace(/\\.0$/, "") + 'h') : '';
+        const moods = Array.isArray(s.moods) ? s.moods : [];
+        const moodHtml = moods.length ? ('<div class="m-mood-trail">' + moods.map((pt) => {
+          const m = MOOD_MAP[pt.m] || { em: pt.em || "•", lb: pt.lb || pt.m || "Mood" };
+          const em = pt.em || m.em;
+          const lb = pt.lb || m.lb;
+          const bpm = pt.bpm ? (' · ' + pt.bpm + 'bpm') : '';
+          return '<span class="m-mood-chip mono" title="' + escHtml(lb) + '">' + escHtml(em) + ' ' + escHtml(pt.t || "") + escHtml(bpm) + '</span>';
+        }).join("") + '</div>') : '';
+        return '<div class="m-sess-item">'
+          + '<div class="m-sess-top mono"><strong>Session ' + range + '</strong><span style="color:var(--muted);">' + hrsTxt + '</span></div>'
+          + moodHtml
+          + '</div>';
+      }).join("") + '</div>') : '';
+      discEl.className = "m-disc";
+      discEl.style.display = "flex";
+      discEl.innerHTML = '<div class="m-disc-badges">' + badges.join("") + '</div>' + sessHtml;
+    } else {
+      discEl.style.display = "none";
+      discEl.innerHTML = "";
+    }
+  }
+
   const fills = Array.isArray(d.fills) ? d.fills : [];
   const listEl = document.getElementById("mSyms");
   if (fills.length) {
@@ -483,8 +592,11 @@ function openDayModal(dateKey) {
       const pnl = Number(f.pnl || 0);
       const col = pnl > 0 ? "var(--g)" : pnl < 0 ? "var(--r)" : "var(--muted)";
       const t = f.timeUtc5 ? '<span class="mono" style="font-size:11px;color:var(--muted);margin-left:6px;">' + escHtml(f.timeUtc5) + '</span>' : '';
+      const ihBadge = (SHOW_DISC && typeof f.inHours === "boolean")
+        ? (f.inHours ? '<span class="fill-ih ok" title="In trading hours">✓</span>' : '<span class="fill-ih out" title="Outside trading hours">!</span>')
+        : '';
       return '<div class="sym-row">'
-        + '<div><strong class="mono">' + escHtml(f.symbol || "OTHER") + '</strong>' + t + '</div>'
+        + '<div><strong class="mono">' + escHtml(f.symbol || "OTHER") + '</strong>' + t + ihBadge + '</div>'
         + '<strong class="mono num" style="color:' + col + ';">' + fmtSigned(pnl) + '</strong>'
         + '</div>';
     }).join("");
@@ -535,6 +647,11 @@ function render() {
   let totalTrades = 0;
   let bestDay = null;
   let bestDayDate = null;
+  let monthInHours = 0;
+  let monthOutHours = 0;
+  let monthBreachDays = 0;
+  let monthSessCount = 0;
+  let monthSessHours = 0;
 
   Object.entries(days).forEach(([ds, d]) => {
     if (!ds.startsWith(ymPrefix)) return;
@@ -549,6 +666,15 @@ function render() {
     if (p > 0) winDays++;
     else if (p < 0) lossDays++;
     if (bestDay === null || p > bestDay) { bestDay = p; bestDayDate = ds; }
+    if (SHOW_DISC) {
+      monthInHours += Number(d.inHoursCount || 0);
+      monthOutHours += Number(d.outOfHoursCount || 0);
+      if (d.maxLossBreach) monthBreachDays++;
+      if (Array.isArray(d.sessions)) {
+        monthSessCount += d.sessions.length;
+        d.sessions.forEach((s) => { monthSessHours += Number(s.hours || 0); });
+      }
+    }
   });
 
   const dayWr = (winDays + lossDays) > 0 ? Math.round((winDays / (winDays + lossDays)) * 100) : 0;
@@ -560,7 +686,7 @@ function render() {
     if (monthGrossLoss <= 0) {
       pfVal = "∞";
       pfCol = "var(--g)";
-      pfSub = fmtCompact(monthGrossProfit) + " / $0";
+      pfSub = fmtCompact(monthGrossProfit) + (IS_RR ? " / 0R" : " / $0");
     } else {
       const pf = monthGrossProfit / monthGrossLoss;
       pfVal = pf.toFixed(2);
@@ -638,10 +764,14 @@ function render() {
           + '</div>';
       }
       const p = Number(entry.pnl || 0);
-      const cls = "day has " + (p > 0 ? "win" : p < 0 ? "loss" : "flat") + (isToday ? " today" : "");
+      const hasIssue = SHOW_DISC && (Boolean(entry.maxLossBreach) || Number(entry.outOfHoursCount || 0) > 0);
+      const cls = "day has " + (p > 0 ? "win" : p < 0 ? "loss" : "flat") + (isToday ? " today" : "") + (SHOW_DISC && entry.maxLossBreach ? " breach" : "");
       const col = p > 0 ? "var(--g)" : p < 0 ? "var(--r)" : "var(--muted)";
+      const dayTopHtml = SHOW_DISC
+        ? '<div class="day-top"><span class="day-d mono">' + d + '</span><span class="day-badge ' + (hasIssue ? 'warn' : 'ok') + '" title="' + (hasIssue ? 'Rule exception' : 'Disciplined day') + '">' + (hasIssue ? '!' : '✓') + '</span></div>'
+        : '<div class="day-d mono">' + d + '</div>';
       return '<button type="button" class="' + cls + '" onclick="openDayModal(\\'' + key + '\\')">'
-        + '<div class="day-d mono">' + d + '</div>'
+        + dayTopHtml
         + '<div class="day-p mono num" style="color:' + col + ';">' + fmtCompact(p) + '</div>'
         + '<div class="day-t mono">' + entry.trades + 't</div>'
         + '</button>';
@@ -664,6 +794,31 @@ function render() {
   const shortMonths = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
   const bestShortDate = bestDayDate ? (shortMonths[Number(bestDayDate.slice(5, 7)) - 1] + " " + Number(bestDayDate.slice(8, 10))) : "";
 
+  let discStripHtml = '';
+  if (SHOW_DISC) {
+    const timedFills = monthInHours + monthOutHours;
+    const ihVal = timedFills > 0 ? (Math.round((monthInHours / timedFills) * 100) + '%') : '—';
+    const ihCol = timedFills === 0 ? 'var(--ink)' : (monthOutHours === 0 ? 'var(--g)' : 'var(--a)');
+    const ihSub = timedFills > 0 ? (monthInHours + '/' + timedFills + ' fills') : 'No timed fills';
+    const mlVal = tradingDays > 0 ? (monthBreachDays === 0 ? 'Clean' : (monthBreachDays + ' breach' + (monthBreachDays === 1 ? '' : 'es'))) : '—';
+    const mlCol = tradingDays === 0 ? 'var(--ink)' : (monthBreachDays === 0 ? 'var(--g)' : 'var(--r)');
+    const mlSub = tradingDays > 0 ? ((tradingDays - monthBreachDays) + '/' + tradingDays + ' days ok') : 'No trades';
+    const shVal = monthSessHours > 0 ? (monthSessHours.toFixed(1).replace(/\\.0$/, '') + 'h') : (monthSessCount > 0 ? (monthSessCount + 's') : '—');
+    const shSub = monthSessCount > 0 ? (monthSessCount + ' session' + (monthSessCount === 1 ? '' : 's')) : 'None logged';
+    const winsHtml = TRADING_WINDOWS.length
+      ? '<div class="disc-wins"><span class="mono" style="font-size:10.5px;color:var(--faint);">Windows:</span>' + TRADING_WINDOWS.map((w) => '<span class="disc-win-chip mono">' + escHtml(w.name) + ' ' + escHtml(w.startUtc5) + '–' + escHtml(w.endUtc5) + '</span>').join('') + '</div>'
+      : '';
+    discStripHtml = '<section class="disc-card" aria-label="Monthly discipline metrics">'
+      + '<div class="disc-head"><span>Discipline</span><span class="mono" style="font-weight:500;text-transform:none;">UTC-5 rules</span></div>'
+      + '<div class="disc-grid">'
+        + '<div class="disc-cell"><span class="disc-l">In-Hours</span><span class="disc-v mono num" style="color:' + ihCol + ';">' + ihVal + '</span><span class="disc-s mono">' + ihSub + '</span></div>'
+        + '<div class="disc-cell"><span class="disc-l">Max Loss</span><span class="disc-v mono num" style="color:' + mlCol + ';">' + mlVal + '</span><span class="disc-s mono">' + mlSub + '</span></div>'
+        + '<div class="disc-cell"><span class="disc-l">Sessions</span><span class="disc-v mono num">' + shVal + '</span><span class="disc-s mono">' + shSub + '</span></div>'
+      + '</div>'
+      + winsHtml
+    + '</section>';
+  }
+
   root.innerHTML = ''
     + sessBarHtml
     + acctRowHtml
@@ -674,6 +829,7 @@ function render() {
       + '<div class="kpi"><span class="kpi-l">Best</span><div class="kpi-row"><span class="kpi-v num mono" style="color:' + bestCol + ';">' + bestStr + '</span>' + (bestShortDate ? '<span class="kpi-s">' + escHtml(bestShortDate) + '</span>' : '') + '</div></div>'
       + '<div class="kpi"><span class="kpi-l">Trades</span><div class="kpi-row"><span class="kpi-v num mono">' + totalTrades + '</span>' + (tradingDays ? '<span class="kpi-s mono">' + tradingDays + 'd</span>' : '') + '</div></div>'
     + '</section>'
+    + discStripHtml
     + '<section class="cal-wrap">'
       + '<div class="cal-head">'
         + '<div class="m-nav">'

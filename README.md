@@ -57,6 +57,7 @@ Generate a Sync Key inside `/journal` (**+ Log → MCP → + New Key** or **Sett
 - `wot_get_daily_entries`, `wot_get_fills`, `wot_get_sessions`
 - `wot_get_session`, `wot_start_session`, `wot_stop_session`
 - `wot_log_fills`
+- `wot_list_payouts`, `wot_verify_payout_tx`, `wot_verify_payout_eml`
 - `wot_register_start`, `wot_register_poll`
 
 ## Repository Layout

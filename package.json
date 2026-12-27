@@ -29,6 +29,7 @@
     "db:migrate:016": "wrangler d1 execute walloftrade-db --remote --file=./migrations/migration_016.sql",
     "db:migrate:017": "wrangler d1 execute walloftrade-db --remote --file=./migrations/migration_017.sql",
     "db:migrate:018": "wrangler d1 execute walloftrade-db --remote --file=./migrations/migration_018.sql",
+    "db:migrate:019": "wrangler d1 execute walloftrade-db --remote --file=./migrations/migration_019.sql",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

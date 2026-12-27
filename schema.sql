@@ -147,6 +147,9 @@ CREATE TABLE IF NOT EXISTS journal_accounts (
   pnl_visibility TEXT NOT NULL DEFAULT 'public' CHECK(pnl_visibility IN ('public','view_once','members','private')),
   pnl_title TEXT,
   pnl_stage_label TEXT,
+  pnl_unit TEXT NOT NULL DEFAULT 'usd' CHECK(pnl_unit IN ('usd','rr')),
+  pnl_r_cents INTEGER DEFAULT NULL,
+  pnl_show_discipline INTEGER NOT NULL DEFAULT 0,
   sort_order INTEGER NOT NULL DEFAULT 0,
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL
