@@ -14,12 +14,12 @@ function safeJson(data: unknown): string {
   return JSON.stringify(data).replace(/</g, "\\u003c").replace(/>/g, "\\u003e");
 }
 
-function stageMeta(s: PublicPnlCalendarDto["stageBadge"]): { label: string; cls: string } | null {
-  if (s === "eval") return { label: "Eval", cls: "amber" };
-  if (s === "funded") return { label: "Funded", cls: "blue" };
-  if (s === "payout_generated") return { label: "Payout Generated", cls: "green" };
-  if (s === "live") return { label: "Live", cls: "green" };
-  if (s === "blown") return { label: "Blown", cls: "red" };
+function stageMeta(s: PublicPnlCalendarDto["stageBadge"]): { label: string; cls: string; dot: string } | null {
+  if (s === "eval") return { label: "Eval", cls: "blue", dot: "#3b82f6" };
+  if (s === "funded") return { label: "Funded", cls: "green", dot: "#10b981" };
+  if (s === "payout_generated") return { label: "Payout Generated", cls: "green", dot: "#10b981" };
+  if (s === "live") return { label: "Live", cls: "neutral", dot: "#191919" };
+  if (s === "blown") return { label: "Blown", cls: "red", dot: "#dc2626" };
   return null;
 }
 
@@ -144,6 +144,20 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 @media(hover:hover){.acct-btn:hover{color:var(--ink);background:var(--soft-hover)}}
 .acct-btn.on{background:var(--ink);color:#fff}
 
+/* Stage Journey Strip (Multi-stage / Graduated Accounts) */
+.stage-strip{margin-top:14px;padding:3px;border-radius:10px;background:var(--subtle-bg);border:1px solid var(--line);display:grid;gap:3px}
+.stage-tab{border:none;background:transparent;border-radius:7px;padding:7px 8px;min-height:44px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;min-width:0;text-align:left;cursor:pointer;font-family:inherit;transition:background-color .12s ease,color .12s ease}
+@media(hover:hover){.stage-tab:hover:not(.on){background:var(--soft-hover)}}
+.stage-tab.on{background:var(--surface);box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.st-top{display:flex;align-items:center;gap:4px;width:100%;min-width:0;font-size:11px;font-weight:600;color:var(--muted);line-height:1.2}
+.stage-tab.on .st-top{color:var(--ink)}
+.st-lbl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.st-dot{width:5px;height:5px;border-radius:50%;flex-shrink:0}
+.st-chk{font-size:10px;font-weight:700;color:var(--g);margin-left:auto;flex-shrink:0}
+.st-val{font-size:12.5px;font-weight:700;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.day-st-pip{width:4px;height:4px;border-radius:50%;flex-shrink:0;display:inline-block}
+.day-top-r{display:inline-flex;align-items:center;gap:3px;flex-shrink:0}
+
 /* Unified KPI Strip (compact 2-col for 440px shell) */
 .kpi-bar{margin-top:16px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow:hidden}
 .kpi{padding:10px 12px;display:flex;flex-direction:column;gap:2px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);min-width:0}
@@ -253,6 +267,7 @@ export function renderPublicPnlHtml(
     viewOnceFirstVisit?: boolean;
     initialAccountId?: string;
     initialMonth?: string;
+    initialStage?: string;
   }
 ): string {
   const customTitle = (data.title || "").trim();
@@ -263,8 +278,7 @@ export function renderPublicPnlHtml(
     ? `<span class="acct-sub">${esc(acctName)}</span>`
     : "";
   const sm = stageMeta(data.stageBadge);
-  const stageDotCol = sm ? (sm.cls === "green" ? "#10b981" : sm.cls === "blue" ? "#3b82f6" : "#64748b") : "";
-  const stageBadgeHtml = sm ? `<span class="stage-inline"><span class="stage-dot" style="background:${stageDotCol};" aria-hidden="true"></span>${esc(sm.label)}</span>` : "";
+  const stageBadgeHtml = sm ? `<span class="stage-inline"><span class="stage-dot" style="background:${sm.dot};" aria-hidden="true"></span>${esc(sm.label)}</span>` : "";
   const liveBadgeHtml = data.activeSession
     ? `<span class="tag" style="background:var(--gbg);color:var(--g);border:1px solid var(--gb);"><span class="dot-g" aria-hidden="true"></span>Live</span>`
     : "";
@@ -287,6 +301,7 @@ export function renderPublicPnlHtml(
     accounts: data.accounts,
     initialAccountId: opts.initialAccountId || "",
     initialMonth: opts.initialMonth || "",
+    initialStage: opts.initialStage || "",
   };
 
   const rightAction = opts.isOwner
@@ -437,6 +452,17 @@ if (ACCOUNTS.length === 1) {
   activeId = DATA.initialAccountId;
 }
 
+const PUB_STAGES = ["eval", "funded", "live"];
+const PUB_STAGE_META = {
+  eval: { label: "Eval", dot: "#3b82f6" },
+  funded: { label: "Funded", dot: "#10b981" },
+  live: { label: "Live", dot: "#191919" }
+};
+const STAGE_ORDER = { eval: 1, funded: 2, live: 3 };
+let activeStage = (DATA.initialStage === "eval" || DATA.initialStage === "funded" || DATA.initialStage === "live")
+  ? DATA.initialStage
+  : "all";
+
 const initParts = TODAY_STR.split("-").map(Number);
 let viewYear = initParts[0] || 2026;
 let viewMonth = (initParts[1] || 1) - 1;
@@ -463,37 +489,134 @@ function syncUrl() {
     u.searchParams.set("m", mStr);
     if (ACCOUNTS.length > 1 && activeId && activeId !== "all") u.searchParams.set("a", activeId);
     else u.searchParams.delete("a");
+    if (activeStage && activeStage !== "all") u.searchParams.set("s", activeStage);
+    else u.searchParams.delete("s");
     history.replaceState(null, "", u.pathname + u.search);
   } catch {}
 }
 
-function getActiveDaysMap() {
+function getSelectedAccounts() {
   if (activeId !== "all") {
     const acct = ACCOUNTS.find((a) => a.id === activeId);
-    return (acct && acct.days) ? acct.days : {};
+    return acct ? [acct] : [];
   }
-  const combined = {};
-  ACCOUNTS.forEach((acct) => {
-    Object.entries(acct.days || {}).forEach(([ds, d]) => {
-      if (!combined[ds]) {
-        combined[ds] = { pnl: 0, grossProfit: 0, grossLoss: 0, trades: 0, wins: 0, losses: 0, symbols: {}, fills: [], inHoursCount: 0, outOfHoursCount: 0, maxLossBreach: false, sessions: [] };
-      }
-      combined[ds].pnl = Math.round((combined[ds].pnl + Number(d.pnl || 0)) * 100) / 100;
-      combined[ds].grossProfit = Math.round((combined[ds].grossProfit + Number(d.grossProfit || 0)) * 100) / 100;
-      combined[ds].grossLoss = Math.round((combined[ds].grossLoss + Number(d.grossLoss || 0)) * 100) / 100;
-      combined[ds].trades += Number(d.trades || 0);
-      combined[ds].wins += Number(d.wins || 0);
-      combined[ds].losses += Number(d.losses || 0);
-      if (typeof d.inHoursCount === "number") combined[ds].inHoursCount += d.inHoursCount;
-      if (typeof d.outOfHoursCount === "number") combined[ds].outOfHoursCount += d.outOfHoursCount;
-      if (d.maxLossBreach) combined[ds].maxLossBreach = true;
-      if (Array.isArray(d.sessions)) combined[ds].sessions.push(...d.sessions);
-      Object.entries(d.symbols || {}).forEach(([sym, info]) => {
-        if (!combined[ds].symbols[sym]) combined[ds].symbols[sym] = { pnl: 0, trades: 0 };
-        combined[ds].symbols[sym].pnl = Math.round((combined[ds].symbols[sym].pnl + Number(info.pnl || 0)) * 100) / 100;
-        combined[ds].symbols[sym].trades += Number(info.trades || 0);
+  return ACCOUNTS;
+}
+
+function getActiveStageInfo() {
+  const accts = getSelectedAccounts();
+  const summary = {
+    eval: { pnl: 0, days: 0, trades: 0 },
+    funded: { pnl: 0, days: 0, trades: 0 },
+    live: { pnl: 0, days: 0, trades: 0 }
+  };
+  let highestAcctStage = "eval";
+  accts.forEach((acct) => {
+    const as = acct && (acct.stage === "eval" || acct.stage === "funded" || acct.stage === "live") ? acct.stage : "funded";
+    if ((STAGE_ORDER[as] || 0) > (STAGE_ORDER[highestAcctStage] || 0)) highestAcctStage = as;
+    if (acct.stageSummary) {
+      PUB_STAGES.forEach((st) => {
+        const s = acct.stageSummary[st];
+        if (!s) return;
+        summary[st].pnl = Math.round((summary[st].pnl + Number(s.pnl || 0)) * 100) / 100;
+        summary[st].days += Number(s.days || 0);
+        summary[st].trades += Number(s.trades || 0);
       });
-      if (Array.isArray(d.fills)) combined[ds].fills.push(...d.fills);
+    } else {
+      Object.values(acct.days || {}).forEach((d) => {
+        const fills = Array.isArray(d.fills) ? d.fills : [];
+        const seenDay = {};
+        fills.forEach((f) => {
+          const st = (f.stage === "eval" || f.stage === "funded" || f.stage === "live") ? f.stage : as;
+          summary[st].pnl = Math.round((summary[st].pnl + Number(f.pnl || 0)) * 100) / 100;
+          summary[st].trades += 1;
+          seenDay[st] = true;
+        });
+        Object.keys(seenDay).forEach((st) => { summary[st].days += 1; });
+      });
+    }
+  });
+  const visible = PUB_STAGES.filter((st) => summary[st].trades > 0 || summary[st].days > 0 || accts.some((a) => a.stage === st));
+  const totalPnl = Math.round((summary.eval.pnl + summary.funded.pnl + summary.live.pnl) * 100) / 100;
+  return { summary, visible, totalPnl, highestAcctStage };
+}
+
+function selectStage(st) {
+  activeStage = (st === "eval" || st === "funded" || st === "live") ? st : "all";
+  syncUrl();
+  render();
+}
+
+function getActiveDaysMap(stageOverride) {
+  const stageFilter = stageOverride !== undefined ? stageOverride : activeStage;
+  const accts = getSelectedAccounts();
+  const isAllStage = !stageFilter || stageFilter === "all";
+  const combined = {};
+  accts.forEach((acct) => {
+    const fallbackSt = (acct.stage === "eval" || acct.stage === "funded" || acct.stage === "live") ? acct.stage : "funded";
+    Object.entries(acct.days || {}).forEach(([ds, d]) => {
+      const rawFills = Array.isArray(d.fills) ? d.fills : [];
+      if (isAllStage) {
+        if (!combined[ds]) {
+          combined[ds] = { pnl: 0, grossProfit: 0, grossLoss: 0, trades: 0, wins: 0, losses: 0, symbols: {}, fills: [], stagePnl: {}, inHoursCount: 0, outOfHoursCount: 0, maxLossBreach: false, sessions: [] };
+        }
+        combined[ds].pnl = Math.round((combined[ds].pnl + Number(d.pnl || 0)) * 100) / 100;
+        combined[ds].grossProfit = Math.round((combined[ds].grossProfit + Number(d.grossProfit || 0)) * 100) / 100;
+        combined[ds].grossLoss = Math.round((combined[ds].grossLoss + Number(d.grossLoss || 0)) * 100) / 100;
+        combined[ds].trades += Number(d.trades || 0);
+        combined[ds].wins += Number(d.wins || 0);
+        combined[ds].losses += Number(d.losses || 0);
+        if (typeof d.inHoursCount === "number") combined[ds].inHoursCount += d.inHoursCount;
+        if (typeof d.outOfHoursCount === "number") combined[ds].outOfHoursCount += d.outOfHoursCount;
+        if (d.maxLossBreach) combined[ds].maxLossBreach = true;
+        if (Array.isArray(d.sessions)) combined[ds].sessions.push(...d.sessions);
+        Object.entries(d.symbols || {}).forEach(([sym, info]) => {
+          if (!combined[ds].symbols[sym]) combined[ds].symbols[sym] = { pnl: 0, trades: 0 };
+          combined[ds].symbols[sym].pnl = Math.round((combined[ds].symbols[sym].pnl + Number(info.pnl || 0)) * 100) / 100;
+          combined[ds].symbols[sym].trades += Number(info.trades || 0);
+        });
+        if (d.stagePnl) {
+          PUB_STAGES.forEach((st) => {
+            if (d.stagePnl[st] !== undefined && d.stagePnl[st] !== null) {
+              combined[ds].stagePnl[st] = Math.round(((combined[ds].stagePnl[st] || 0) + Number(d.stagePnl[st])) * 100) / 100;
+            }
+          });
+        }
+        if (rawFills.length) combined[ds].fills.push(...rawFills);
+      } else {
+        const matchingFills = rawFills.filter((f) => ((f.stage === "eval" || f.stage === "funded" || f.stage === "live") ? f.stage : fallbackSt) === stageFilter);
+        if (!matchingFills.length) return;
+        if (!combined[ds]) {
+          combined[ds] = { pnl: 0, grossProfit: 0, grossLoss: 0, trades: 0, wins: 0, losses: 0, symbols: {}, fills: [], stagePnl: {}, inHoursCount: 0, outOfHoursCount: 0, maxLossBreach: false, sessions: [] };
+        }
+        matchingFills.forEach((f) => {
+          const p = Number(f.pnl || 0);
+          combined[ds].pnl = Math.round((combined[ds].pnl + p) * 100) / 100;
+          combined[ds].trades += 1;
+          if (p > 0) {
+            combined[ds].wins += 1;
+            combined[ds].grossProfit = Math.round((combined[ds].grossProfit + p) * 100) / 100;
+          } else if (p < 0) {
+            combined[ds].losses += 1;
+            combined[ds].grossLoss = Math.round((combined[ds].grossLoss + Math.abs(p)) * 100) / 100;
+          }
+          const sym = (f.symbol || "OTHER").toUpperCase();
+          if (!combined[ds].symbols[sym]) combined[ds].symbols[sym] = { pnl: 0, trades: 0 };
+          combined[ds].symbols[sym].pnl = Math.round((combined[ds].symbols[sym].pnl + p) * 100) / 100;
+          combined[ds].symbols[sym].trades += 1;
+          if (typeof f.inHours === "boolean") {
+            if (f.inHours) combined[ds].inHoursCount += 1;
+            else combined[ds].outOfHoursCount += 1;
+          }
+          combined[ds].fills.push(f);
+        });
+        combined[ds].stagePnl[stageFilter] = combined[ds].pnl;
+        if (d.maxLossBreach && matchingFills.length === rawFills.length) combined[ds].maxLossBreach = true;
+        if (Array.isArray(d.sessions)) {
+          const matchingSess = d.sessions.filter((s) => !s.stage || s.stage === stageFilter);
+          if (matchingSess.length) combined[ds].sessions.push(...matchingSess);
+        }
+      }
     });
   });
   return combined;
@@ -501,6 +624,7 @@ function getActiveDaysMap() {
 
 function selectAccount(id) {
   activeId = id;
+  activeStage = "all";
   if (id !== "all") {
     const a = ACCOUNTS.find((x) => x.id === id);
     if (a) calMode = a.platform === "vest_markets" ? "7d" : "5d";
@@ -535,7 +659,12 @@ function openDayModal(dateKey) {
   const d = days[dateKey];
   if (!d) return;
   document.getElementById("mDate").textContent = dateKey;
-  document.getElementById("mAcct").textContent = "Daily Breakdown";
+  const stageInfo = getActiveStageInfo();
+  const dayStages = d.stagePnl ? PUB_STAGES.filter((st) => d.stagePnl[st] !== undefined && d.stagePnl[st] !== null) : [];
+  const stagePrefix = stageInfo.visible.length >= 2 && dayStages.length
+    ? (dayStages.map((st) => PUB_STAGE_META[st].label).join(" + ") + " · ")
+    : "";
+  document.getElementById("mAcct").textContent = stagePrefix + "Daily Breakdown";
   const pnlEl = document.getElementById("mPnl");
   pnlEl.textContent = fmtSigned(d.pnl);
   pnlEl.style.color = d.pnl > 0 ? "var(--g)" : d.pnl < 0 ? "var(--r)" : "var(--ink)";
@@ -587,16 +716,20 @@ function openDayModal(dateKey) {
 
   const fills = Array.isArray(d.fills) ? d.fills : [];
   const listEl = document.getElementById("mSyms");
+  const showFillStage = stageInfo.visible.length >= 2 && dayStages.length > 1;
   if (fills.length) {
     listEl.innerHTML = fills.map((f) => {
       const pnl = Number(f.pnl || 0);
       const col = pnl > 0 ? "var(--g)" : pnl < 0 ? "var(--r)" : "var(--muted)";
       const t = f.timeUtc5 ? '<span class="mono" style="font-size:11px;color:var(--muted);margin-left:6px;">' + escHtml(f.timeUtc5) + '</span>' : '';
+      const stDot = (showFillStage && f.stage && PUB_STAGE_META[f.stage])
+        ? '<span class="day-st-pip" style="background:' + PUB_STAGE_META[f.stage].dot + ';margin-right:5px;vertical-align:middle;" title="' + PUB_STAGE_META[f.stage].label + '"></span>'
+        : '';
       const ihBadge = (SHOW_DISC && typeof f.inHours === "boolean")
         ? (f.inHours ? '<span class="fill-ih ok" title="In trading hours">✓</span>' : '<span class="fill-ih out" title="Outside trading hours">!</span>')
         : '';
       return '<div class="sym-row">'
-        + '<div><strong class="mono">' + escHtml(f.symbol || "OTHER") + '</strong>' + t + ihBadge + '</div>'
+        + '<div>' + stDot + '<strong class="mono">' + escHtml(f.symbol || "OTHER") + '</strong>' + t + ihBadge + '</div>'
         + '<strong class="mono num" style="color:' + col + ';">' + fmtSigned(pnl) + '</strong>'
         + '</div>';
     }).join("");
@@ -633,6 +766,12 @@ function render() {
     root.innerHTML = '<div class="empty-box"><h2>No accounts shared yet</h2><p>The owner has not enabled any accounts for this PnL calendar.</p></div>';
     return;
   }
+
+  const stageInfo = getActiveStageInfo();
+  if (activeStage !== "all" && !stageInfo.visible.includes(activeStage)) {
+    activeStage = "all";
+  }
+  const showStageStrip = stageInfo.visible.length >= 2;
 
   const days = getActiveDaysMap();
   const ymPrefix = viewYear + "-" + pad2(viewMonth + 1) + "-";
@@ -767,8 +906,20 @@ function render() {
       const hasIssue = SHOW_DISC && (Boolean(entry.maxLossBreach) || Number(entry.outOfHoursCount || 0) > 0);
       const cls = "day has " + (p > 0 ? "win" : p < 0 ? "loss" : "flat") + (isToday ? " today" : "") + (SHOW_DISC && entry.maxLossBreach ? " breach" : "");
       const col = p > 0 ? "var(--g)" : p < 0 ? "var(--r)" : "var(--muted)";
-      const dayTopHtml = SHOW_DISC
-        ? '<div class="day-top"><span class="day-d mono">' + d + '</span><span class="day-badge ' + (hasIssue ? 'warn' : 'ok') + '" title="' + (hasIssue ? 'Rule exception' : 'Disciplined day') + '">' + (hasIssue ? '!' : '✓') + '</span></div>'
+      let stPipHtml = "";
+      if (showStageStrip && activeStage === "all" && entry.stagePnl) {
+        const daySt = entry.stagePnl.live !== undefined ? "live"
+          : entry.stagePnl.funded !== undefined ? "funded"
+          : entry.stagePnl.eval !== undefined ? "eval" : null;
+        if (daySt && PUB_STAGE_META[daySt]) {
+          stPipHtml = '<span class="day-st-pip" style="background:' + PUB_STAGE_META[daySt].dot + ';" title="' + PUB_STAGE_META[daySt].label + '" aria-hidden="true"></span>';
+        }
+      }
+      const discBadgeHtml = SHOW_DISC
+        ? '<span class="day-badge ' + (hasIssue ? 'warn' : 'ok') + '" title="' + (hasIssue ? 'Rule exception' : 'Disciplined day') + '">' + (hasIssue ? '!' : '✓') + '</span>'
+        : '';
+      const dayTopHtml = (SHOW_DISC || stPipHtml)
+        ? '<div class="day-top"><span class="day-d mono">' + d + '</span><span class="day-top-r">' + stPipHtml + discBadgeHtml + '</span></div>'
         : '<div class="day-d mono">' + d + '</div>';
       return '<button type="button" class="' + cls + '" onclick="openDayModal(\\'' + key + '\\')">'
         + dayTopHtml
@@ -819,9 +970,43 @@ function render() {
     + '</section>';
   }
 
+  let stageStripHtml = '';
+  if (showStageStrip) {
+    const fmtStageVal = (v, trades) => {
+      if (!trades && Math.abs(Number(v || 0)) < 0.005) return IS_RR ? "0R" : "$0";
+      return fmtCompact(v);
+    };
+    const valCol = (v, trades) => {
+      if (!trades && Math.abs(Number(v || 0)) < 0.005) return "var(--faint)";
+      return v > 0 ? "var(--g)" : v < 0 ? "var(--r)" : "var(--muted)";
+    };
+    const totalTradesAll = stageInfo.summary.eval.trades + stageInfo.summary.funded.trades + stageInfo.summary.live.trades;
+    const tabs = [
+      '<button type="button" role="tab" aria-selected="' + (activeStage === "all" ? "true" : "false") + '" class="stage-tab' + (activeStage === "all" ? " on" : "") + '" onclick="selectStage(\\'all\\')">'
+        + '<span class="st-top"><span class="st-lbl">All</span></span>'
+        + '<span class="st-val mono num" style="color:' + valCol(stageInfo.totalPnl, totalTradesAll) + ';">' + fmtStageVal(stageInfo.totalPnl, totalTradesAll) + '</span>'
+      + '</button>'
+    ];
+    stageInfo.visible.forEach((st) => {
+      const m = PUB_STAGE_META[st];
+      const s = stageInfo.summary[st];
+      const isGraduated = (STAGE_ORDER[stageInfo.highestAcctStage] || 0) > (STAGE_ORDER[st] || 0) && s.pnl > 0;
+      const isOn = activeStage === st;
+      tabs.push(
+        '<button type="button" role="tab" aria-selected="' + (isOn ? "true" : "false") + '" class="stage-tab' + (isOn ? " on" : "") + '" onclick="selectStage(\\'' + st + '\\')">'
+          + '<span class="st-top"><span class="st-dot" style="background:' + m.dot + ';" aria-hidden="true"></span><span class="st-lbl">' + m.label + '</span>' + (isGraduated ? '<span class="st-chk" aria-hidden="true">✓</span>' : '') + '</span>'
+          + '<span class="st-val mono num" style="color:' + valCol(s.pnl, s.trades) + ';">' + fmtStageVal(s.pnl, s.trades) + '</span>'
+        + '</button>'
+      );
+    });
+    const colCount = tabs.length;
+    stageStripHtml = '<div class="stage-strip" role="tablist" aria-label="Account stage breakdown" style="grid-template-columns:repeat(' + colCount + ',minmax(0,1fr));">' + tabs.join("") + '</div>';
+  }
+
   root.innerHTML = ''
     + sessBarHtml
     + acctRowHtml
+    + stageStripHtml
     + '<section class="kpi-bar">'
       + '<div class="kpi"><span class="kpi-l">Net</span><div class="kpi-row"><span class="kpi-v num mono" style="color:' + netCol + ';">' + fmtSigned(monthNet) + '</span></div></div>'
       + '<div class="kpi" title="' + escHtml(pfSub) + '"><span class="kpi-l">PF</span><div class="kpi-row"><span class="kpi-v num mono" style="color:' + pfCol + ';">' + pfVal + '</span></div></div>'

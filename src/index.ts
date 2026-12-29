@@ -1268,6 +1268,7 @@ export default {
 
       const initialAccountId = url.searchParams.get("a") || undefined;
       const initialMonth = url.searchParams.get("m") || undefined;
+      const initialStage = url.searchParams.get("s") || undefined;
 
       if (data.visibility === "view_once" && !session) {
         const cookieHeader = req.headers.get("Cookie") || "";
@@ -1286,6 +1287,7 @@ export default {
             viewOnceFirstVisit: true,
             initialAccountId,
             initialMonth,
+            initialStage,
           }),
           200,
           {
@@ -1302,6 +1304,7 @@ export default {
           isSignedIn: Boolean(session),
           initialAccountId,
           initialMonth,
+          initialStage,
         }),
         200,
         pnlHeaders
