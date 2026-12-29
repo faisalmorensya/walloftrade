@@ -137,6 +137,15 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .sess-card.s-ny .sess-seg-lbl.active .sn{color:#1d4ed8}
 .sess-seg-lbl.active .st{color:var(--muted);opacity:1}
 
+/* Sibling Public Accounts Switcher */
+.pub-acct-bar{display:flex;align-items:center;gap:6px;padding:8px 20px;border-bottom:1px solid var(--line);background:var(--bg);overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.pub-acct-bar::-webkit-scrollbar{display:none}
+.pub-acct-chip{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:6px 11px;border-radius:8px;border:1px solid var(--line-strong);background:var(--surface);color:var(--muted);font-size:11.5px;font-weight:600;line-height:1.2;text-decoration:none;white-space:nowrap;flex-shrink:0;max-width:196px;transition:background-color .12s ease,border-color .12s ease,color .12s ease}
+@media(hover:hover){.pub-acct-chip:hover:not(.on){color:var(--ink);border-color:#d4d4d0;background:var(--subtle-bg)}}
+.pub-acct-chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.pub-acct-dot{width:5px;height:5px;border-radius:50%;flex-shrink:0}
+.pub-acct-nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+
 /* Account Switcher */
 .acct-row{display:flex;align-items:center;gap:6px;margin-top:14px;overflow-x:auto;scrollbar-width:none}
 .acct-row::-webkit-scrollbar{display:none}
@@ -317,6 +326,24 @@ export function renderPublicPnlHtml(
       </div>`
     : "";
 
+  const siblings = Array.isArray(data.siblingAccounts) ? data.siblingAccounts : [];
+  const siblingBarHtml =
+    siblings.length > 1
+      ? `<nav class="pub-acct-bar" aria-label="Public accounts">${siblings
+          .map((sib) => {
+            const sibSm = stageMeta(sib.stageBadge);
+            const dotCol = sibSm ? (sib.current && sibSm.dot === "#191919" ? "#ffffff" : sibSm.dot) : "";
+            const dotHtml = dotCol
+              ? `<span class="pub-acct-dot" style="background:${dotCol};" aria-hidden="true"></span>`
+              : "";
+            const tip = sibSm ? `${sib.title} · ${sibSm.label}` : sib.title;
+            const cls = sib.current ? "pub-acct-chip on" : "pub-acct-chip";
+            const curAttr = sib.current ? ` aria-current="page"` : "";
+            return `<a class="${cls}" href="/pnl/${encodeURIComponent(sib.shareId)}"${curAttr} title="${esc(tip)}">${dotHtml}<span class="pub-acct-nm">${esc(sib.title)}</span></a>`;
+          })
+          .join("")}</nav>`
+      : "";
+
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -340,6 +367,7 @@ export function renderPublicPnlHtml(
     <div class="meta-left" id="pubMetaLeft">${metaLeftHtml}</div>
     <span id="pubRankSlot" style="display:inline-flex;align-items:center;flex-shrink:0;"></span>
   </div>
+  ${siblingBarHtml}
 
   ${viewOnceBanner}
 
@@ -1208,6 +1236,10 @@ document.addEventListener("keydown", (e) => {
 });
 
 render();
+const _activeSib = document.querySelector(".pub-acct-chip.on");
+if (_activeSib && typeof _activeSib.scrollIntoView === "function") {
+  try { _activeSib.scrollIntoView({ inline: "nearest", block: "nearest" }); } catch (_) {}
+}
 setInterval(tickSession, 30000);
 </script>
 </body>

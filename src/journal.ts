@@ -2184,6 +2184,13 @@ export interface PublicPnlAccountDto {
 
 export type PnlStageBadge = "eval" | "funded" | "payout_generated" | "live" | "blown" | "hidden";
 
+export interface PublicPnlSiblingDto {
+  shareId: string;
+  title: string;
+  stageBadge: Exclude<PnlStageBadge, "hidden"> | null;
+  current: boolean;
+}
+
 export interface PublicPnlCalendarDto {
   traderId: string;
   shareId: string;
@@ -2197,6 +2204,7 @@ export interface PublicPnlCalendarDto {
   activeSession?: { startUtc5: string; startedTs: number } | null;
   todayUtc5: string;
   accounts: PublicPnlAccountDto[];
+  siblingAccounts?: PublicPnlSiblingDto[];
 }
 
 export interface PnlShareConfigDto {
@@ -2755,6 +2763,7 @@ export async function getPublicPnlByShareId(
   };
 
   if (acct) {
+    const acctVisibility = normalizePnlVisibility(acct.pnl_visibility);
     const showDiscipline = Boolean(acct.pnl_show_discipline);
     const displayUnit = normalizePnlDisplayUnit(acct.pnl_unit);
     const resolvedRCents =
@@ -2766,7 +2775,7 @@ export async function getPublicPnlByShareId(
             : 10000)
         : null;
 
-    const [fillsRes, liveSess, closedSessRes, windowsRes] = await Promise.all([
+    const [fillsRes, liveSess, closedSessRes, windowsRes, siblingsRes] = await Promise.all([
       env.DB.prepare(
         `SELECT trade_date, symbol, pnl_cents, fill_time_utc5, stage
          FROM journal_fills
@@ -2811,9 +2820,57 @@ export async function getPublicPnlByShareId(
             .bind(acct.trader_id)
             .all<{ name: string; start_utc5: string; end_utc5: string }>()
         : Promise.resolve({ results: [] as Array<{ name: string; start_utc5: string; end_utc5: string }> }),
+      acctVisibility === "public" && acct.trader_id
+        ? env.DB.prepare(
+            `SELECT id, firm, label, stage, pnl_share_id, pnl_title, pnl_stage_label
+             FROM journal_accounts
+             WHERE trader_id = ?
+               AND pnl_share_id IS NOT NULL
+               AND TRIM(pnl_share_id) != ''
+               AND COALESCE(pnl_visibility, 'public') = 'public'
+             ORDER BY sort_order ASC, created_at ASC`
+          )
+            .bind(acct.trader_id)
+            .all<{
+              id: string;
+              firm: string;
+              label: string;
+              stage: string;
+              pnl_share_id: string;
+              pnl_title: string | null;
+              pnl_stage_label: string | null;
+            }>()
+        : Promise.resolve({
+            results: [] as Array<{
+              id: string;
+              firm: string;
+              label: string;
+              stage: string;
+              pnl_share_id: string;
+              pnl_title: string | null;
+              pnl_stage_label: string | null;
+            }>,
+          }),
     ]);
 
     const resolvedStageBadge = resolvePublicStageBadge(acct.stage, acct.pnl_stage_label);
+
+    const siblingAccounts: PublicPnlSiblingDto[] | undefined =
+      siblingsRes.results.length > 1
+        ? siblingsRes.results.map((row) => {
+            const custom = (row.pnl_title || "").trim();
+            const fallbackName = [row.firm, row.label]
+              .map((s) => (s || "").trim())
+              .filter(Boolean)
+              .join(" · ");
+            return {
+              shareId: row.pnl_share_id.trim().toLowerCase(),
+              title: custom || fallbackName || "PnL Calendar",
+              stageBadge: resolvePublicStageBadge(row.stage, row.pnl_stage_label),
+              current: row.id === acct.id,
+            };
+          })
+        : undefined;
 
     const accountName = [acct.firm, acct.label].map((s) => (s || "").trim()).filter(Boolean).join(" · ") || null;
     const acctRank = computeAccountRank({
@@ -2833,7 +2890,7 @@ export async function getPublicPnlByShareId(
     return {
       traderId: acct.trader_id || "",
       shareId: acct.pnl_share_id,
-      visibility: normalizePnlVisibility(acct.pnl_visibility),
+      visibility: acctVisibility,
       title: acct.pnl_title || null,
       accountName,
       stageBadge: resolvedStageBadge,
@@ -2858,6 +2915,7 @@ export async function getPublicPnlByShareId(
           rank: acctRank,
         },
       ],
+      siblingAccounts,
     };
   }
 

@@ -1141,6 +1141,7 @@ ${RANK_CSS}
     <div class="pnl-sec">
       <div class="pnl-lbl">Access Mode</div>
       <div id="pnlShareVisGrid" class="pnl-vis-grid"></div>
+      <div id="pnlShareVisHint" class="mono" style="display:none;font-size:11px;color:var(--muted);margin-top:6px;line-height:1.35;">Public accounts on your profile link to each other in the public viewer.</div>
     </div>
 
     <div id="pnlShareMsg" class="mono" style="font-size:11px;min-height:16px;margin-bottom:8px;color:var(--muted);"></div>
@@ -5561,6 +5562,10 @@ function renderPnlShareSheet(resetTitle) {
         + '<div class="pv-d mono">' + escPnlHtml(opt.desc) + '</div>'
         + '</button>';
     }).join('');
+  }
+  const visHint = document.getElementById('pnlShareVisHint');
+  if (visHint) {
+    visHint.style.display = (DRAFT_PNL_VIS === 'public' && list.length > 1) ? 'block' : 'none';
   }
 }
 
