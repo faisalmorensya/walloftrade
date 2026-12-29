@@ -69,10 +69,12 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 @media(pointer:coarse),(max-width:720px){input,select,textarea,.in,.rr-row input,.pnl-url-row .in,.mood-desc-em,.mood-desc-lb{font-size:16px!important}}
 .fold{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
-.fold-sum{list-style:none;display:flex;align-items:center;justify-content:space-between;cursor:pointer;font-size:11px;font-weight:600;color:var(--muted);letter-spacing:.03em;text-transform:uppercase;user-select:none;padding:2px 0}
+.fold-sum{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;font-size:11px;font-weight:600;color:var(--muted);letter-spacing:.03em;text-transform:uppercase;user-select:none;padding:2px 0}
 .fold-sum::-webkit-details-marker{display:none}
 @media(hover:hover){.fold-sum:hover{color:var(--ink)}}
-.fold-chev{font-size:11px;transition:transform .15s ease;color:var(--subtle)}
+.fold-right{display:inline-flex;align-items:center;gap:6px;min-width:0}
+.fold-summary{font-size:11px;font-weight:600;color:var(--muted);text-transform:none;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fold-chev{font-size:11px;transition:transform .15s ease;color:var(--subtle);flex-shrink:0}
 .fold[open] .fold-chev{transform:rotate(180deg)}
 .fold .pipeline-wrap{margin-top:10px;border-top:none;padding-top:0}
 
@@ -557,12 +559,12 @@ ${RANK_CSS}
 
       <div class="today-box" id="todayTargetBox"></div>
 
-      <details class="fold">
-        <summary class="fold-sum mono"><span>Stage journey</span><span class="fold-chev">▾</span></summary>
+      <details class="fold" id="stageFold">
+        <summary class="fold-sum mono" onclick="stageFoldUserToggled=true;"><span>Stage journey</span><span class="fold-right"><span id="foldSummary" class="fold-summary num"></span><span class="fold-chev" aria-hidden="true">▾</span></span></summary>
         <div class="pipeline-wrap">
           <div class="pipeline-head">
             <span class="mono" style="font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.04em;">FILTER BY STAGE</span>
-            <button type="button" class="pipe-all-btn mono" id="btnAllStages" onclick="setActiveStage('all')">ALL COMBINED</button>
+            <button type="button" class="pipe-all-btn mono" id="btnAllStages" onclick="setActiveStage('all')">All stages</button>
           </div>
           <div class="pipe-rail" id="pipeRail"></div>
         </div>
@@ -1139,6 +1141,7 @@ ${RANK_CSS}
     <div class="pnl-sec">
       <div class="pnl-lbl">Access Mode</div>
       <div id="pnlShareVisGrid" class="pnl-vis-grid"></div>
+      <div id="pnlShareVisHint" class="mono" style="display:none;font-size:11px;color:var(--muted);margin-top:6px;line-height:1.35;">Public accounts on your profile link to each other in the public viewer.</div>
     </div>
 
     <div id="pnlShareMsg" class="mono" style="font-size:11px;min-height:16px;margin-bottom:8px;color:var(--muted);"></div>
@@ -1281,6 +1284,7 @@ let viewYear = initParts[0] || new Date().getFullYear();
 let viewMonth = (initParts[1] || 1) - 1;
 let activeAccountId = (ACCOUNTS[0] && ACCOUNTS[0].id) || "";
 let activeStage = normStage(getAcct() && getAcct().stage);
+let stageFoldUserToggled = false;
 let calMode = (getAcct() && getAcct().platform === "vest_markets") ? "7d" : "5d";
 let selectedStartMood = "focused";
 let selectedEndMood = "disciplined";
@@ -1518,6 +1522,7 @@ function cycleAccount(delta) {
   const next = (idx + delta + ACCOUNTS.length) % ACCOUNTS.length;
   activeAccountId = ACCOUNTS[next].id;
   activeStage = normStage(ACCOUNTS[next].stage);
+  stageFoldUserToggled = false;
   calMode = ACCOUNTS[next].platform === "vest_markets" ? "7d" : "5d";
   document.getElementById("btn5d").className = calMode === "5d" ? "on" : "";
   document.getElementById("btn7d").className = calMode === "7d" ? "on" : "";
@@ -1802,24 +1807,51 @@ function render(pinEnd = true) {
   const stFund = stageMap.funded;
   const stLive = stageMap.live;
   const isAll = activeStage === "all";
-  const curAcctStage = stLive.started ? "live" : stFund.started ? "funded" : normStage(a.stage);
+  const acctStageNorm = normStage(a.stage);
+  const curAcctStage = stLive.started || acctStageNorm === "live" ? "live" : stFund.started || acctStageNorm === "funded" ? "funded" : acctStageNorm;
+  const evalGraduated = (acctStageNorm === "funded" || acctStageNorm === "live") && stEval.started && stEval.total >= 0;
+  const fundGraduated = acctStageNorm === "live" && stFund.started && stFund.total >= 0;
+  const combinedTotal = Math.round((stEval.total + stFund.total + stLive.total) * 100) / 100;
 
   let railPct = 0;
-  if (stLive.started) railPct = 100;
-  else if (stEval.done) railPct = 50 + Math.min(50, Math.max(0, stFund.pct) * 0.5);
+  if (stLive.started || acctStageNorm === "live") railPct = 100;
+  else if (stEval.done || acctStageNorm === "funded" || stFund.started) railPct = 50 + Math.min(50, Math.max(0, stFund.pct) * 0.5);
   else railPct = Math.min(50, Math.max(0, stEval.pct) * 0.5);
-  const railColor = stLive.started ? "#0a0a0b" : stFund.started ? "#10b981" : "#3b82f6";
+  const railColor = (stLive.started || acctStageNorm === "live") ? "#0a0a0b" : (stFund.started || acctStageNorm === "funded") ? "#10b981" : "#3b82f6";
+
+  const hasOtherStagePnl = STAGES.some((st) => st !== activeStage && stageMap[st].started && stageMap[st].total !== 0);
+  const foldEl = document.getElementById("stageFold");
+  if (foldEl && !stageFoldUserToggled && hasOtherStagePnl) {
+    foldEl.open = true;
+  }
+  const foldSummaryEl = document.getElementById("foldSummary");
+  if (foldSummaryEl) {
+    const fParts = [];
+    STAGES.forEach((st) => {
+      const m = stageMap[st];
+      if (m.started || st === acctStageNorm) {
+        const col = m.total > 0 ? "#047857" : m.total < 0 ? "#dc2626" : "var(--muted)";
+        fParts.push('<span>' + STAGE_META[st].lb + ' <strong style="color:' + col + ';">' + (m.started ? fmtCompact(m.total) : '$0') + '</strong></span>');
+      }
+    });
+    foldSummaryEl.innerHTML = fParts.length > 1 ? fParts.join(' <span style="color:var(--border);">·</span> ') : '';
+  }
 
   const allBtn = document.getElementById("btnAllStages");
-  if (allBtn) allBtn.className = "pipe-all-btn mono" + (isAll ? " on" : "");
+  if (allBtn) {
+    allBtn.className = "pipe-all-btn mono" + (isAll ? " on" : "");
+    allBtn.textContent = (stEval.started || stFund.started || stLive.started) ? ("All · " + fmtCompact(combinedTotal)) : "All stages";
+  }
 
   const pipeNodesHtml = STAGES.map((st, i) => {
     const m = stageMap[st];
     const isSel = activeStage === st;
+    const isDone = m.done || (st === "eval" && evalGraduated) || (st === "funded" && fundGraduated);
+    const isActiveSt = m.started || st === acctStageNorm;
     const cls = "pipe-node"
-      + (m.done ? " done" : m.started ? (" active-" + st) : "")
+      + (isDone ? " done" : isActiveSt ? (" active-" + st) : "")
       + (isSel ? " selected" : (isAll && m.started) ? " all-hi" : "");
-    const dotTxt = m.done ? "✓" : String(i + 1);
+    const dotTxt = isDone ? "✓" : String(i + 1);
     const pnlCol = m.total > 0 ? "#047857" : m.total < 0 ? "#dc2626" : "var(--subtle)";
     return '<button type="button" class="' + cls + '" onclick="setActiveStage(\\'' + st + '\\')">'
       + '<span class="p-dot mono">' + dotTxt + '</span>'
@@ -2921,7 +2953,7 @@ function renderAccountPicker() {
       + accts.map((a) => {
           const mPnl = Object.entries(a.days || {}).filter(([k, v]) => k.startsWith(ymPrefix) && v.pnl !== null).reduce((s, [, v]) => s + v.pnl, 0);
           const ur = a.rank && a.rank.userRank ? ('<span class="mono" style="font-size:11px;color:var(--subtle);">#' + a.rank.userRank + '</span>') : '';
-          return '<button type="button" class="acct-opt ' + (a.id === activeAccountId ? 'active' : '') + '" style="width:100%;text-align:left;font-family:inherit;" onclick="activeAccountId=\\'' + a.id + '\\';calMode=\\'' + (a.platform === 'vest_markets' ? '7d' : '5d') + '\\';document.getElementById(\\'pickerSheet\\').classList.remove(\\'open\\');render(true);">'
+          return '<button type="button" class="acct-opt ' + (a.id === activeAccountId ? 'active' : '') + '" style="width:100%;text-align:left;font-family:inherit;" onclick="activeAccountId=\\'' + a.id + '\\';activeStage=normStage(\\'' + a.stage + '\\');stageFoldUserToggled=false;calMode=\\'' + (a.platform === 'vest_markets' ? '7d' : '5d') + '\\';document.getElementById(\\'pickerSheet\\').classList.remove(\\'open\\');render(true);">'
             + '<div style="display:flex;align-items:center;gap:6px;min-width:0;flex-wrap:wrap;">' + ur + '<strong style="font-size:12.5px;">' + a.label + (a.id === activeAccountId ? ' ✓' : '') + '</strong>' + renderRankPill(a.rank, { compact: true }) + '</div>'
             + '<span class="num" style="font-weight:800;font-size:12.5px;flex-shrink:0;color:' + (mPnl >= 0 ? '#059669' : '#dc2626') + ';">' + fmtSigned(mPnl) + '</span></button>';
         }).join("") + '</div>';
@@ -3119,7 +3151,9 @@ async function saveAccount() {
     });
     if (!editId || (editingOrigStage && st !== editingOrigStage)) {
       activeStage = normStage(st);
+      stageFoldUserToggled = false;
     }
+    PNL_SHARE_CFG = null;
     document.getElementById("acctSheet").classList.remove("open");
     await refreshFromServer(res.id || activeAccountId);
     showToast("Goals saved");
@@ -5528,6 +5562,10 @@ function renderPnlShareSheet(resetTitle) {
         + '<div class="pv-d mono">' + escPnlHtml(opt.desc) + '</div>'
         + '</button>';
     }).join('');
+  }
+  const visHint = document.getElementById('pnlShareVisHint');
+  if (visHint) {
+    visHint.style.display = (DRAFT_PNL_VIS === 'public' && list.length > 1) ? 'block' : 'none';
   }
 }
 
