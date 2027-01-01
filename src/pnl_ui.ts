@@ -54,22 +54,33 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:-
 .mono{font-family:ui-monospace,"SF Mono",Menlo,Monaco,Consolas,monospace}
 .num{font-variant-numeric:tabular-nums;letter-spacing:-.025em}
 .page{max-width:440px;min-height:100vh;margin:0 auto;padding:0;background:var(--surface);border-left:1px solid var(--line);border-right:1px solid var(--line);display:flex;flex-direction:column}
-button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 @media(pointer:coarse),(max-width:720px){input,select,textarea{font-size:16px!important}}
 
-/* Header */
-.topbar{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.94);backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 20px;border-bottom:1px solid var(--line)}
+/* Topbar (minimal brand + nav only) */
+.topbar{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.94);backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 20px;border-bottom:1px solid var(--line)}
 .brand-row{display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 auto}
 .brand-row>a{flex-shrink:0}
+.brand-name{font-size:13.5px;font-weight:700;letter-spacing:-.025em;color:var(--ink);text-decoration:none;white-space:nowrap}
 .page-title{font-size:14px;font-weight:700;letter-spacing:-.02em;color:var(--ink);margin:0;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1 1 auto}
-.meta-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 20px;border-bottom:1px solid var(--line);background:var(--surface)}
-.meta-bar:empty,.meta-bar.hidden{display:none}
-.meta-left{display:flex;align-items:center;gap:6px;min-width:0;flex:1 1 auto}
+
+/* Unified Account Header */
+.pub-hero{padding:16px 20px 0;display:flex;flex-direction:column;gap:6px}
+.pub-hero-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;min-width:0}
+.pub-title-col{min-width:0;flex:1 1 auto;display:flex;flex-direction:column;gap:5px}
+.pub-acct-title{margin:0;font-size:16px;font-weight:700;letter-spacing:-.025em;line-height:1.25;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pub-acct-trigger{display:inline-flex;align-items:center;gap:6px;max-width:100%;min-width:0;margin:-4px -6px;padding:4px 6px;border:none;border-radius:8px;background:transparent;color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:background-color .12s ease}
+@media(hover:hover){.pub-acct-trigger:hover{background:var(--subtle-bg)}}
+.pub-acct-trigger .pub-acct-title{min-width:0}
+.pub-acct-chev{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:5px;background:var(--subtle-bg);color:var(--muted);font-size:11px;line-height:1;flex-shrink:0;transition:background-color .12s ease,color .12s ease}
+@media(hover:hover){.pub-acct-trigger:hover .pub-acct-chev{background:var(--soft-hover);color:var(--ink)}}
+.pub-meta-line{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0;font-size:11.5px;color:var(--muted);line-height:1.2}
 .stage-inline{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;color:var(--muted);line-height:1.2;white-space:nowrap;flex-shrink:0}
 .stage-dot{width:6px;height:6px;border-radius:50%;display:inline-block;flex-shrink:0}
 .meta-sep{color:var(--line-strong);font-size:11px;flex-shrink:0}
 .acct-sub{font-size:11.5px;color:var(--faint);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.pub-acct-count{font-size:11px;font-weight:600;color:var(--faint);white-space:nowrap;flex-shrink:0}
 .tag{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:6px;font-size:11px;font-weight:600;line-height:1.2;white-space:nowrap}
 .tag.green{background:var(--gbg);color:var(--g);border:1px solid var(--gb)}
 .tag.blue{background:var(--bbg);color:var(--b);border:1px solid var(--bb)}
@@ -83,53 +94,53 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 @media(hover:hover){.top-link.primary:hover{background:#333333}}
 
 /* Notice (View-Once) */
-.notice{margin:14px 20px 0;padding:10px 12px;border-radius:10px;background:var(--abg);border:1px solid var(--ab);color:var(--a);font-size:11.5px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.notice{margin:12px 20px 0;padding:10px 12px;border-radius:10px;background:var(--abg);border:1px solid var(--ab);color:var(--a);font-size:11.5px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .notice a{color:var(--a);font-weight:700;text-decoration:underline;text-underline-offset:2px}
 
 #appRoot{padding:0 20px}
 
-/* Session Timeline */
-.sess-card{margin-top:16px;background:transparent;border:none;border-bottom:1px solid var(--line);border-radius:0;padding:0 0 18px;transition:background-color .2s ease}
-.sess-card.live{margin:0 -20px;padding:16px 20px 18px;background:linear-gradient(180deg,#f0fdf4 0%,#ffffff 75%);border-bottom:1px solid var(--gb)}
-.sess-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:14px}
-.utc5-hero{display:flex;flex-direction:column;gap:4px;min-width:0}
-.utc5-time-row{display:flex;align-items:baseline;gap:6px;line-height:1}
-.utc5-clock{font-size:22px;font-weight:700;color:var(--ink);letter-spacing:-.04em}
-.utc5-tz{font-size:11px;font-weight:600;padding:2px 6px;border-radius:5px;background:var(--subtle-bg);color:var(--muted);align-self:center;letter-spacing:.01em}
-.sess-meta-row{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:11px;color:var(--muted)}
-.sess-meta-sep{color:var(--line-strong)}
+/* Compact Quiet Market Session Card */
+.sess-card{margin-top:12px;background:var(--subtle-bg);border:1px solid var(--line);border-radius:10px;padding:9px 11px;transition:background-color .15s ease,border-color .15s ease}
+.sess-card.live{background:var(--gbg);border-color:var(--gb)}
+.sess-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;min-width:0}
+.sess-head-l{display:flex;align-items:center;gap:6px;min-width:0;flex:1 1 auto;overflow:hidden}
+.utc5-clock{font-size:12.5px;font-weight:700;color:var(--ink);letter-spacing:-.02em;white-space:nowrap}
+.utc5-tz{font-size:10.5px;font-weight:600;color:var(--faint);white-space:nowrap}
+.sess-name{font-size:11.5px;font-weight:700;color:var(--ink);white-space:nowrap}
+.sess-meta-sep{color:var(--line-strong);font-size:10.5px;flex-shrink:0}
+.sess-local{font-size:10.5px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .sess-dot{width:6px;height:6px;border-radius:50%;background:var(--faint);flex-shrink:0}
 .sess-card.s-asia .sess-dot{background:#6366f1}
 .sess-card.s-london .sess-dot{background:#d97706}
 .sess-card.s-ny .sess-dot{background:#2563eb}
-.sess-right{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--faint);flex-shrink:0;padding-top:3px}
-.sess-live-pill{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:999px;background:var(--gbg);border:1px solid var(--gb);color:var(--g);font-size:11px;font-weight:600;white-space:nowrap}
+.sess-right{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:var(--muted);flex-shrink:0;white-space:nowrap}
+.sess-live-pill{display:inline-flex;align-items:center;gap:5px;padding:2px 7px;border-radius:999px;background:#fff;border:1px solid var(--gb);color:var(--g);font-size:10.5px;font-weight:700;white-space:nowrap}
 @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.85)}}
 .dot-g.pulse{animation:pulse 2s infinite ease-in-out}
-.sess-track-shell{position:relative;height:8px;display:flex;align-items:center}
-.sess-segs{display:flex;gap:3px;width:100%;height:8px}
-.sess-seg{position:relative;height:100%;border-radius:4px;background:#f3f3f0;overflow:hidden;min-width:0}
-.sess-seg.past{background:#e9e9e5}
-.sess-seg.cur{background:#f3f3f0}
-.sess-seg.cur.z-asia{background:#eef2ff}
-.sess-seg.cur.z-london{background:#fef9e7}
-.sess-seg.cur.z-ny{background:#eff6ff}
-.sess-card.live .sess-seg.cur{background:#ecfdf5}
-.sess-seg.brk{background:repeating-linear-gradient(-45deg,#f3f3f0,#f3f3f0 3px,#e7e7e4 3px,#e7e7e4 6px)}
-.sess-seg-fill{position:absolute;top:0;left:0;bottom:0;border-radius:4px;background:#d4d4d0;transition:width .3s ease}
-.sess-seg.cur.z-asia .sess-seg-fill{background:#c7d2fe}
-.sess-seg.cur.z-london .sess-seg-fill{background:#fcd34d}
-.sess-seg.cur.z-ny .sess-seg-fill{background:#93c5fd}
-.sess-card.live .sess-seg.cur .sess-seg-fill{background:#6ee7b7}
+.sess-track-shell{position:relative;height:5px;display:flex;align-items:center}
+.sess-segs{display:flex;gap:3px;width:100%;height:5px}
+.sess-seg{position:relative;height:100%;border-radius:3px;background:#e9e9e5;overflow:hidden;min-width:0}
+.sess-seg.past{background:#dfdfd9}
+.sess-seg.cur{background:#e9e9e5}
+.sess-seg.cur.z-asia{background:#e0e7ff}
+.sess-seg.cur.z-london{background:#fef3c7}
+.sess-seg.cur.z-ny{background:#dbeafe}
+.sess-card.live .sess-seg.cur{background:#d1fae5}
+.sess-seg.brk{background:repeating-linear-gradient(-45deg,#ecece8,#ecece8 3px,#dfdfd9 3px,#dfdfd9 6px)}
+.sess-seg-fill{position:absolute;top:0;left:0;bottom:0;border-radius:3px;background:#c8c8c2;transition:width .3s ease}
+.sess-seg.cur.z-asia .sess-seg-fill{background:#818cf8}
+.sess-seg.cur.z-london .sess-seg-fill{background:#f59e0b}
+.sess-seg.cur.z-ny .sess-seg-fill{background:#60a5fa}
+.sess-card.live .sess-seg.cur .sess-seg-fill{background:#34d399}
 .sess-now-tick{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink);border-radius:2px;z-index:4;pointer-events:none;transform:translateX(-50%)}
-.sess-card.s-asia .sess-now-tick{background:#6366f1}
-.sess-card.s-london .sess-now-tick{background:#d97706}
+.sess-card.s-asia .sess-now-tick{background:#4f46e5}
+.sess-card.s-london .sess-now-tick{background:#b45309}
 .sess-card.s-ny .sess-now-tick{background:#2563eb}
-.sess-card.live .sess-now-tick{background:#059669}
-.sess-seg-labels{display:flex;gap:3px;width:100%;margin-top:7px}
-.sess-seg-lbl{display:flex;align-items:baseline;justify-content:flex-start;gap:4px;min-width:0;font-size:11px;color:var(--faint);line-height:1.2}
+.sess-card.live .sess-now-tick{background:#047857}
+.sess-seg-labels{display:flex;gap:3px;width:100%;margin-top:6px}
+.sess-seg-lbl{display:flex;align-items:baseline;justify-content:flex-start;gap:3px;min-width:0;font-size:10.5px;color:var(--faint);line-height:1.2}
 .sess-seg-lbl .sn{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sess-seg-lbl .st{font-size:11px;color:var(--faint);white-space:nowrap;opacity:.65}
+.sess-seg-lbl .st{font-size:10px;color:var(--faint);white-space:nowrap;opacity:.7}
 .sess-seg-lbl.active{color:var(--ink)}
 .sess-seg-lbl.active .sn{font-weight:700}
 .sess-card.s-asia .sess-seg-lbl.active .sn{color:#4338ca}
@@ -137,14 +148,15 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .sess-card.s-ny .sess-seg-lbl.active .sn{color:#1d4ed8}
 .sess-seg-lbl.active .st{color:var(--muted);opacity:1}
 
-/* Sibling Public Accounts Switcher */
-.pub-acct-bar{display:flex;align-items:center;gap:6px;padding:8px 20px;border-bottom:1px solid var(--line);background:var(--bg);overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-.pub-acct-bar::-webkit-scrollbar{display:none}
-.pub-acct-chip{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:6px 11px;border-radius:8px;border:1px solid var(--line-strong);background:var(--surface);color:var(--muted);font-size:11.5px;font-weight:600;line-height:1.2;text-decoration:none;white-space:nowrap;flex-shrink:0;max-width:196px;transition:background-color .12s ease,border-color .12s ease,color .12s ease}
-@media(hover:hover){.pub-acct-chip:hover:not(.on){color:var(--ink);border-color:#d4d4d0;background:var(--subtle-bg)}}
-.pub-acct-chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
-.pub-acct-dot{width:5px;height:5px;border-radius:50%;flex-shrink:0}
-.pub-acct-nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+/* Public Sibling Accounts Modal List */
+.pub-acct-list{display:flex;flex-direction:column;gap:6px}
+.pub-acct-opt{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:46px;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);text-decoration:none;transition:background-color .12s ease,border-color .12s ease}
+@media(hover:hover){.pub-acct-opt:hover:not(.on){background:var(--subtle-bg);border-color:var(--line-strong)}}
+.pub-acct-opt.on{background:var(--subtle-bg);border-color:var(--ink)}
+.pub-acct-opt-l{display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 auto}
+.pub-acct-opt-nm{font-size:13px;font-weight:600;color:var(--ink);line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.pub-acct-opt-r{display:inline-flex;align-items:center;gap:6px;flex-shrink:0}
+.pub-acct-chk{font-size:12px;font-weight:700;color:var(--ink)}
 
 /* Account Switcher */
 .acct-row{display:flex;align-items:center;gap:6px;margin-top:14px;overflow-x:auto;scrollbar-width:none}
@@ -288,15 +300,10 @@ export function renderPublicPnlHtml(
     : "";
   const sm = stageMeta(data.stageBadge);
   const stageBadgeHtml = sm ? `<span class="stage-inline"><span class="stage-dot" style="background:${sm.dot};" aria-hidden="true"></span>${esc(sm.label)}</span>` : "";
-  const liveBadgeHtml = data.activeSession
-    ? `<span class="tag" style="background:var(--gbg);color:var(--g);border:1px solid var(--gb);"><span class="dot-g" aria-hidden="true"></span>Live</span>`
-    : "";
 
   const isRr = data.displayUnit === "rr";
   const showDiscipline = Boolean(data.showDiscipline);
   const unitBadgeHtml = isRr ? `<span class="tag neutral mono">R-Multiple</span>` : "";
-  const metaLeftParts = [stageBadgeHtml, acctSubHtml, unitBadgeHtml].filter(Boolean);
-  const metaLeftHtml = metaLeftParts.join(`<span class="meta-sep" aria-hidden="true">·</span>`);
 
   const payload = {
     shareId: data.shareId,
@@ -327,22 +334,52 @@ export function renderPublicPnlHtml(
     : "";
 
   const siblings = Array.isArray(data.siblingAccounts) ? data.siblingAccounts : [];
-  const siblingBarHtml =
-    siblings.length > 1
-      ? `<nav class="pub-acct-bar" aria-label="Public accounts">${siblings
-          .map((sib) => {
-            const sibSm = stageMeta(sib.stageBadge);
-            const dotCol = sibSm ? (sib.current && sibSm.dot === "#191919" ? "#ffffff" : sibSm.dot) : "";
-            const dotHtml = dotCol
-              ? `<span class="pub-acct-dot" style="background:${dotCol};" aria-hidden="true"></span>`
-              : "";
-            const tip = sibSm ? `${sib.title} · ${sibSm.label}` : sib.title;
-            const cls = sib.current ? "pub-acct-chip on" : "pub-acct-chip";
-            const curAttr = sib.current ? ` aria-current="page"` : "";
-            return `<a class="${cls}" href="/pnl/${encodeURIComponent(sib.shareId)}"${curAttr} title="${esc(tip)}">${dotHtml}<span class="pub-acct-nm">${esc(sib.title)}</span></a>`;
-          })
-          .join("")}</nav>`
-      : "";
+  const hasSiblings = siblings.length > 1;
+  const curSibIdx = hasSiblings ? Math.max(0, siblings.findIndex((s) => s.current)) : 0;
+  const countMetaHtml = hasSiblings
+    ? `<span class="pub-acct-count mono">${curSibIdx + 1}/${siblings.length} accounts</span>`
+    : "";
+  const heroMetaParts = [stageBadgeHtml, acctSubHtml, unitBadgeHtml, countMetaHtml].filter(Boolean);
+  const heroMetaHtml = heroMetaParts.join(`<span class="meta-sep" aria-hidden="true">·</span>`);
+
+  const titleNodeHtml = hasSiblings
+    ? `<button type="button" class="pub-acct-trigger" id="pubAcctTrigger" onclick="openPubAcctModal()" aria-haspopup="dialog" aria-expanded="false" title="Switch public account (${siblings.length})">
+        <h1 class="pub-acct-title">${safeTitle}</h1>
+        <span class="pub-acct-chev" aria-hidden="true">▾</span>
+      </button>`
+    : `<h1 class="pub-acct-title" title="${safeTitle}">${safeTitle}</h1>`;
+
+  const siblingModalHtml = hasSiblings
+    ? `<div class="modal-bg" id="pubAcctModal" onclick="if(event.target===this)closePubAcctModal()">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="pamTitle">
+    <div class="modal-head">
+      <div>
+        <strong id="pamTitle" style="font-size:14.5px;">Public Accounts</strong>
+        <div class="mono" style="font-size:11px;color:var(--muted);margin-top:2px;">${siblings.length} shared accounts</div>
+      </div>
+      <button type="button" class="top-link" style="padding:4px 10px;font-size:11.5px;cursor:pointer;" onclick="closePubAcctModal()">Close</button>
+    </div>
+    <nav class="pub-acct-list" aria-label="Public accounts">${siblings
+      .map((sib) => {
+        const sibSm = stageMeta(sib.stageBadge);
+        const dotHtml = sibSm
+          ? `<span class="stage-dot" style="background:${sibSm.dot};" aria-hidden="true"></span>`
+          : "";
+        const stageTag = sibSm
+          ? `<span class="tag ${sibSm.cls}">${esc(sibSm.label)}</span>`
+          : "";
+        const cls = sib.current ? "pub-acct-opt on" : "pub-acct-opt";
+        const curAttr = sib.current ? ` aria-current="page"` : "";
+        const chkHtml = sib.current ? `<span class="pub-acct-chk" aria-hidden="true">✓</span>` : "";
+        return `<a class="${cls}" href="/pnl/${encodeURIComponent(sib.shareId)}"${curAttr}>
+          <span class="pub-acct-opt-l">${dotHtml}<span class="pub-acct-opt-nm">${esc(sib.title)}</span></span>
+          <span class="pub-acct-opt-r">${stageTag}${chkHtml}</span>
+        </a>`;
+      })
+      .join("")}</nav>
+  </div>
+</div>`
+    : "";
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -359,17 +396,22 @@ export function renderPublicPnlHtml(
   <header class="topbar">
     <div class="brand-row">
       <a href="/" style="display:inline-flex;align-items:center;" aria-label="walloftrade">${BRAND_MARK_SVG}</a>
-      <h1 class="page-title" title="${safeTitle}">${safeTitle}</h1>
+      <a href="/" class="brand-name">walloftrade</a>
     </div>
     <div style="flex-shrink:0;">${rightAction}</div>
   </header>
-  <div class="meta-bar" id="pubMetaBar">
-    <div class="meta-left" id="pubMetaLeft">${metaLeftHtml}</div>
-    <span id="pubRankSlot" style="display:inline-flex;align-items:center;flex-shrink:0;"></span>
-  </div>
-  ${siblingBarHtml}
 
   ${viewOnceBanner}
+
+  <section class="pub-hero" aria-label="Account summary">
+    <div class="pub-hero-top">
+      <div class="pub-title-col">
+        ${titleNodeHtml}
+        ${heroMetaHtml ? `<div class="pub-meta-line">${heroMetaHtml}</div>` : ""}
+      </div>
+      <span id="pubRankSlot" style="display:inline-flex;align-items:center;flex-shrink:0;padding-top:1px;"></span>
+    </div>
+  </section>
 
   <div id="appRoot"></div>
 
@@ -378,6 +420,8 @@ export function renderPublicPnlHtml(
     <a href="/">walloftrade.com</a>
   </footer>
 </div>
+
+${siblingModalHtml}
 
 <div class="modal-bg" id="dayModal" onclick="if(event.target===this)closeDayModal()">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="mDate">
@@ -862,19 +906,13 @@ function render() {
 
   const sessBarHtml = '<div id="sessSection">' + buildSessHtml() + '</div>';
 
-  // Update topbar account rank pill
+  // Update header account rank pill
   const activeAcctForRank = activeId === "all"
     ? (ACCOUNTS.slice().sort((x, y) => ((y.rank && y.rank.score !== null ? y.rank.score : -1) - (x.rank && x.rank.score !== null ? x.rank.score : -1)))[0] || null)
     : (ACCOUNTS.find((a) => a.id === activeId) || ACCOUNTS[0] || null);
   const pubRankEl = document.getElementById("pubRankSlot");
   const rankPillHtml = activeAcctForRank && activeAcctForRank.rank ? renderPubRankPill(activeAcctForRank.rank, true) : "";
   if (pubRankEl) pubRankEl.innerHTML = rankPillHtml;
-  const metaBarEl = document.getElementById("pubMetaBar");
-  const metaLeftEl = document.getElementById("pubMetaLeft");
-  if (metaBarEl) {
-    const hasLeft = Boolean(metaLeftEl && metaLeftEl.textContent && metaLeftEl.textContent.trim());
-    metaBarEl.classList.toggle("hidden", !hasLeft && !rankPillHtml);
-  }
 
   // Legacy multi-account switcher (hidden on single-account links)
   let acctRowHtml = "";
@@ -1128,17 +1166,14 @@ function buildSessHtml() {
   }).join("");
   return '<section class="sess-card s-' + curSessObj.id + (isLive ? ' live' : '') + '" aria-label="24-hour market sessions">'
     + '<div class="sess-head">'
-      + '<div class="utc5-hero">'
-        + '<div class="utc5-time-row">'
-          + '<span class="utc5-clock mono num">' + utc5ClockStr + '</span>'
-          + '<span class="utc5-tz mono">UTC-5</span>'
-        + '</div>'
-        + '<div class="sess-meta-row mono">'
-          + '<span class="sess-dot" aria-hidden="true"></span>'
-          + '<strong style="color:var(--ink);">' + curSessObj.label + ' · ' + curSessObj.range + '</strong>'
-          + '<span class="sess-meta-sep" aria-hidden="true">·</span>'
-          + '<span>' + escHtml(getLocalTzLabel()) + ' ' + getLocalTimeStr() + '</span>'
-        + '</div>'
+      + '<div class="sess-head-l">'
+        + '<span class="sess-dot" aria-hidden="true"></span>'
+        + '<span class="sess-name">' + (curSessObj.short || "Rollover") + '</span>'
+        + '<span class="sess-meta-sep" aria-hidden="true">·</span>'
+        + '<span class="utc5-clock mono num">' + utc5ClockStr + '</span>'
+        + '<span class="utc5-tz mono">UTC-5</span>'
+        + '<span class="sess-meta-sep" aria-hidden="true">·</span>'
+        + '<span class="sess-local mono">' + escHtml(getLocalTzLabel()) + ' ' + getLocalTimeStr() + '</span>'
       + '</div>'
       + '<div class="sess-right mono">' + rightHtml + '</div>'
     + '</div>'
@@ -1228,16 +1263,30 @@ function renderPubCoachHtml(rk) {
 function closeRankModal() {
   document.getElementById("rankModal").classList.remove("open");
 }
+function openPubAcctModal() {
+  const m = document.getElementById("pubAcctModal");
+  if (!m) return;
+  _lastFocusEl = document.activeElement;
+  m.classList.add("open");
+  const tr = document.getElementById("pubAcctTrigger");
+  if (tr) tr.setAttribute("aria-expanded", "true");
+  const cur = m.querySelector("a.pub-acct-opt.on, button");
+  if (cur && typeof cur.focus === "function") cur.focus();
+}
+function closePubAcctModal() {
+  const m = document.getElementById("pubAcctModal");
+  if (!m || !m.classList.contains("open")) return;
+  m.classList.remove("open");
+  const tr = document.getElementById("pubAcctTrigger");
+  if (tr) tr.setAttribute("aria-expanded", "false");
+  if (_lastFocusEl && typeof _lastFocusEl.focus === "function") { _lastFocusEl.focus(); _lastFocusEl = null; }
+}
 
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") { closeDayModal(); closeRankModal(); }
+  if (e.key === "Escape") { closeDayModal(); closeRankModal(); closePubAcctModal(); }
 });
 
 render();
-const _activeSib = document.querySelector(".pub-acct-chip.on");
-if (_activeSib && typeof _activeSib.scrollIntoView === "function") {
-  try { _activeSib.scrollIntoView({ inline: "nearest", block: "nearest" }); } catch (_) {}
-}
 setInterval(tickSession, 30000);
 </script>
 </body>
