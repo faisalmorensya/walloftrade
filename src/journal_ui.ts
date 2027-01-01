@@ -428,6 +428,23 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 @media(hover:hover){.gh-star-btn:hover{background:var(--soft);border-color:#d4d4d0;text-decoration:none}.gh-star-btn:hover .gh-star-ico{color:#d97706}}
 .gh-star-btn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .gh-star-ico{color:var(--subtle);transition:color .12s}
+.trade-sec-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0 6px;font-size:11px;font-weight:700;letter-spacing:.04em;color:var(--muted)}
+.trade-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 11px;min-height:46px;border:1px solid var(--line);border-radius:10px;background:var(--surface);margin-bottom:6px;transition:border-color .12s,background .12s}
+.trade-row.bad{border-color:var(--ab);background:var(--abg)}
+.trade-row.armed{border-color:var(--r);background:var(--rbg)}
+.trade-main{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px}
+.trade-top{display:flex;align-items:center;gap:5px;min-width:0}
+.trade-sym{font-size:12.5px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trade-meta{font-size:11px;color:var(--muted);display:flex;align-items:center;gap:5px;flex-wrap:wrap;line-height:1.25}
+.trade-right{display:flex;align-items:center;gap:5px;flex-shrink:0}
+.trade-pnl{font-size:12.5px;font-weight:700;white-space:nowrap}
+.trade-act-btn{min-height:30px;padding:0 8px;border-radius:7px;border:1px solid var(--border);background:var(--surface);color:var(--ink);font-size:11px;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap;flex-shrink:0;transition:background .12s,border-color .12s,color .12s}
+@media(hover:hover){.trade-act-btn:hover{background:var(--soft)}}
+.trade-act-btn.del{color:var(--r);border-color:var(--rb);min-width:30px;padding:0 7px}
+@media(hover:hover){.trade-act-btn.del:hover{background:var(--rbg)}}
+.trade-act-btn.del.armed{background:var(--r);border-color:var(--r);color:#fff;padding:0 9px}
+.trade-act-btn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.trade-field-lbl{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.03em;margin-bottom:4px;display:block}
 ${RANK_CSS}
 </style>
 </head>
@@ -649,8 +666,8 @@ ${RANK_CSS}
 </div>
 
 <!-- Sheet C: Visual Day Result & Audit Timeline -->
-<div class="sheet-bg" id="daySheet" onclick="if(event.target===this)this.classList.remove('open')">
-  <div class="sheet" role="dialog" aria-modal="true">
+<div class="sheet-bg" id="daySheet" onclick="if(event.target===this){clearTradeDelArm();this.classList.remove('open')}">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="daySheetTitle">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:6px;">
       <div style="display:flex;align-items:center;gap:6px;min-width:0;">
         <strong class="mono" style="font-size:14.5px;" id="daySheetTitle">—</strong>
@@ -658,7 +675,7 @@ ${RANK_CSS}
       </div>
       <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
         <button type="button" class="pill outline mono" id="btnShareDay" style="padding:4px 9px;font-size:11px;" onclick="openJournalShare('day', -1)">Share Day ↗</button>
-        <button type="button" class="pill ghost" onclick="document.getElementById('daySheet').classList.remove('open')">Close</button>
+        <button type="button" class="pill ghost" onclick="clearTradeDelArm();document.getElementById('daySheet').classList.remove('open')">Close</button>
       </div>
     </div>
 
@@ -689,6 +706,51 @@ ${RANK_CSS}
       <button type="button" class="cta sec" style="min-height:38px;font-size:12px;flex:1;" onclick="document.getElementById('daySheet').classList.remove('open');openImportSheet();">+ Log / Sync</button>
       <button type="button" class="cta sec" id="btnDelDay" style="min-height:38px;font-size:12px;width:auto;padding:0 13px;color:#b91c1c;border-color:var(--rb);" onclick="triggerDeleteDay()">Delete Day</button>
     </div>
+  </div>
+</div>
+
+<!-- Sheet C2: Edit Trade -->
+<div class="sheet-bg" id="tradeSheet" onclick="if(event.target===this){clearTradeDelArm();this.classList.remove('open')}">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="tradeSheetTitle">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:12px;">
+      <div style="min-width:0;">
+        <strong id="tradeSheetTitle" style="font-size:15px;">Edit Trade</strong>
+        <div class="mono" id="tradeSheetSub" style="font-size:11px;color:var(--muted);margin-top:2px;">—</div>
+      </div>
+      <button type="button" class="pill ghost" onclick="clearTradeDelArm();document.getElementById('tradeSheet').classList.remove('open')">Close</button>
+    </div>
+    <form onsubmit="event.preventDefault();saveEditedTrade();">
+    <input type="hidden" id="editTradeId" value="" />
+    <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:10px;">
+      <div>
+        <label class="trade-field-lbl mono" for="fTradeSymbol">SYMBOL</label>
+        <input class="in mono" id="fTradeSymbol" maxlength="32" placeholder="e.g. MNQ, BTC-PERP" />
+      </div>
+      <div>
+        <label class="trade-field-lbl mono" for="fTradePnl">NET PNL ($)</label>
+        <input class="in mono num" id="fTradePnl" type="number" step="0.01" inputmode="decimal" placeholder="0.00" />
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:10px;">
+      <div>
+        <label class="trade-field-lbl mono" for="fTradeDate">TRADE DATE (UTC-5)</label>
+        <input class="in mono" id="fTradeDate" type="date" />
+      </div>
+      <div>
+        <label class="trade-field-lbl mono" for="fTradeTime">TIME (UTC-5)</label>
+        <input class="in mono" id="fTradeTime" type="time" step="60" />
+      </div>
+    </div>
+    <div style="margin-bottom:10px;">
+      <div class="trade-field-lbl mono">STAGE</div>
+      <div class="stage-seg" id="tradeStageSeg"></div>
+    </div>
+    <div id="tradeErr" class="mono" style="display:none;font-size:11px;color:var(--r);margin-bottom:8px;"></div>
+    <div style="display:flex;gap:8px;">
+      <button type="button" class="cta sec" id="btnDelTrade" style="width:auto;padding:0 14px;color:var(--r);border-color:var(--rb);" onclick="triggerDeleteTradeFromSheet()">Delete</button>
+      <button type="submit" class="cta" id="btnSaveTrade" style="flex:1;">Save trade</button>
+    </div>
+    </form>
   </div>
 </div>
 
@@ -1191,6 +1253,9 @@ ALL_MOODS[CUSTOM_MOOD_ID] = { em: CUSTOM_MOOD.em, lb: CUSTOM_MOOD.lb };
 function escAttr(s) {
   return String(s || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 }
+function escHtml(s) {
+  return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
 function saveCustomMoodStore() {
   try { localStorage.setItem("wot_custom_mood", JSON.stringify(CUSTOM_MOOD)); } catch {}
 }
@@ -1295,6 +1360,13 @@ let pendingCsvText = "";
 function getAcct() { return ACCOUNTS.find((a) => a.id === activeAccountId) || ACCOUNTS[0]; }
 function fmtUsd(n) { return "$" + Math.abs(Math.round(n)).toLocaleString("en-US"); }
 function fmtSigned(n) { return (n > 0 ? "+" : n < 0 ? "-" : "") + fmtUsd(n); }
+function fmtSignedPrecise(n) {
+  const num = Number(n) || 0;
+  const abs = Math.abs(num);
+  const hasCents = Math.abs(abs - Math.round(abs)) > 0.001;
+  const formatted = abs.toLocaleString("en-US", hasCents ? { minimumFractionDigits: 2, maximumFractionDigits: 2 } : { maximumFractionDigits: 0 });
+  return (num > 0 ? "+" : num < 0 ? "-" : "") + "$" + formatted;
+}
 function fmtCompact(n) {
   const s = n > 0 ? "+" : n < 0 ? "-" : "";
   const a = Math.abs(n);
@@ -1343,6 +1415,7 @@ function moodLb(id) {
     if (!openSheets.length) return;
     const top = openSheets[openSheets.length - 1];
     if (top.id === 'purgeSheet' && typeof clearPurgeArm === 'function') clearPurgeArm();
+    if ((top.id === 'tradeSheet' || top.id === 'daySheet') && typeof clearTradeDelArm === 'function') clearTradeDelArm();
     top.classList.remove('open');
   });
   const mo = new MutationObserver((muts) => {
@@ -2319,8 +2392,10 @@ async function markDayStage(st) {
 }
 
 function openDaySheet(dateKey, pinEnd = true) {
+  const dateChanged = currentDayKey !== dateKey;
   currentDayKey = dateKey;
   clearPurgeArm();
+  if (pinEnd || dateChanged) clearTradeDelArm();
   if (pinEnd && selectedMoodChip && selectedMoodChip.dateKey !== dateKey) selectedMoodChip = null;
   const a = getAcct();
   const entry = (a && a.days[dateKey]) || { pnl: null, stagePnl: { eval: null, funded: null, live: null }, sessions: [], fills: [], breaches: [] };
@@ -2375,7 +2450,7 @@ function openDaySheet(dateKey, pinEnd = true) {
     return '<div class="audit-sess" style="left:' + l + '%;width:' + Math.max(4, r - l) + '%;"></div>';
   }).join("");
   const fillPins = (entry.fills || []).map((f) =>
-    '<div class="audit-pin ' + (f.ok ? 'ok' : 'bad') + '" style="left:' + pctOf(f.t) + '%;" title="' + f.t + ' ' + fmtSigned(f.pnl) + '">' + (f.ok ? '✓' : '!') + '</div>'
+    '<div class="audit-pin ' + (f.ok ? 'ok' : 'bad') + '" style="left:' + pctOf(f.t) + '%;" title="' + escAttr(f.t + ' ' + fmtSignedPrecise(f.pnl) + (f.symbol ? ' · ' + f.symbol : '')) + '">' + (f.ok ? '✓' : '!') + '</div>'
   ).join("");
   document.getElementById("auditTrack").innerHTML = sessBars + fillPins;
 
@@ -2387,7 +2462,8 @@ function openDaySheet(dateKey, pinEnd = true) {
   const sRows = entry.sessions.map((s, sIdx) => {
     const isEditingSess = !!(selectedMoodChip && selectedMoodChip.source === "day" && selectedMoodChip.dateKey === dateKey && selectedMoodChip.sessIdx === sIdx && s.moodLog[selectedMoodChip.moodIdx]);
     const edMood = isEditingSess ? s.moodLog[selectedMoodChip.moodIdx].m : null;
-    const stMeta = STAGE_META[normStage(s.stage)];
+    const sStage = normStage(s.stage);
+    const stMeta = STAGE_META[sStage];
     const canShareSess = !isPending && s.pnl !== null;
     const inlinePicker = isEditingSess
       ? '<div class="live-mood-bar editing" style="margin-top:2px;">' + MOODS_LIVE.map((mId) => {
@@ -2409,16 +2485,191 @@ function openDaySheet(dateKey, pinEnd = true) {
       + inlinePicker
       + '</div>';
   }).join("");
-  const bRows = (entry.breaches || []).map((b) =>
-    '<div class="row-pill bad">'
-    + '<span class="mono" style="font-weight:700;color:#b45309;">! ' + b.timeUtc5 + ' UTC-5' + (b.symbol ? ' · ' + b.symbol : '') + '</span>'
-    + '<strong class="mono" style="color:' + (b.pnl >= 0 ? '#047857' : '#b91c1c') + ';">' + fmtSigned(b.pnl) + '</strong>'
-    + '</div>'
-  ).join("");
+
+  const sortedFills = (entry.fills || []).slice().sort((x, y) => toMins(x.t) - toMins(y.t));
+  const tradesBlock = sortedFills.length
+    ? '<div class="trade-sec-head mono"><span>TRADES (' + sortedFills.length + ')</span><span>EDIT OR DELETE</span></div>'
+      + sortedFills.map((f) => {
+          const fStage = normStage(f.stage);
+          const fMeta = STAGE_META[fStage];
+          const isArmed = armedTradeDelId === f.id;
+          const safeId = escHtml(f.id);
+          const symLabel = f.symbol ? escHtml(f.symbol) : "Trade";
+          const ledCls = fStage === "eval" ? "lb" : fStage === "funded" ? "lg" : "ld";
+          const pnlCol = f.pnl > 0 ? "var(--g)" : f.pnl < 0 ? "var(--r)" : "var(--ink)";
+          return '<div class="trade-row' + (!f.ok ? ' bad' : '') + (isArmed ? ' armed' : '') + '">'
+            + '<div class="trade-main">'
+            + '<div class="trade-top">'
+            + '<span class="led ' + ledCls + '" title="' + fMeta.lb + '" aria-hidden="true"></span>'
+            + '<span class="trade-sym">' + symLabel + '</span>'
+            + (!f.ok ? '<span class="mono" style="font-size:10px;font-weight:700;color:var(--a);white-space:nowrap;">! Off-session</span>' : '')
+            + '</div>'
+            + '<div class="trade-meta mono"><span>' + escHtml(f.t) + ' UTC-5</span><span>·</span><span>' + fMeta.lb + '</span></div>'
+            + '</div>'
+            + '<div class="trade-right">'
+            + '<span class="trade-pnl num mono" style="color:' + pnlCol + ';">' + fmtSignedPrecise(f.pnl) + '</span>'
+            + '<button type="button" class="trade-act-btn" onclick="openEditTradeSheet(\\'' + safeId + '\\')" aria-label="Edit ' + escAttr(f.symbol || 'trade') + '">Edit</button>'
+            + '<button type="button" class="trade-act-btn del' + (isArmed ? ' armed' : '') + '" onclick="triggerDeleteTradeRow(\\'' + safeId + '\\')" aria-label="' + (isArmed ? 'Confirm delete trade' : 'Delete trade') + '">' + (isArmed ? 'Confirm?' : '×') + '</button>'
+            + '</div>'
+            + '</div>';
+        }).join("")
+    : "";
+
+  const sessBlock = sRows
+    ? (sortedFills.length ? '<div class="trade-sec-head mono" style="margin-top:4px;"><span>SESSIONS (' + entry.sessions.length + ')</span></div>' : '') + sRows
+    : "";
   const dayListEl = document.getElementById("dayPillsList");
-  dayListEl.innerHTML = (sRows + bRows) || '<div class="mono" style="font-size:11px;color:var(--muted);text-align:center;padding:8px;">No sessions</div>';
+  dayListEl.innerHTML = (sessBlock + tradesBlock) || '<div class="mono" style="font-size:11px;color:var(--muted);text-align:center;padding:8px;">No sessions or trades</div>';
   document.getElementById("daySheet").classList.add("open");
   if (pinEnd) scrollTrailsToEnd(dayListEl);
+}
+
+let editTradeStage = "funded";
+let armedTradeDelId = "";
+let armedTradeDelTimer = null;
+function clearTradeDelArm() {
+  armedTradeDelId = "";
+  if (armedTradeDelTimer) { clearTimeout(armedTradeDelTimer); armedTradeDelTimer = null; }
+  const btn = document.getElementById("btnDelTrade");
+  if (btn) {
+    btn.textContent = "Delete";
+    btn.style.background = "";
+    btn.style.color = "var(--r)";
+    btn.style.borderColor = "var(--rb)";
+  }
+}
+function pickEditTradeStage(st) {
+  editTradeStage = normStage(st);
+  renderStageSeg("tradeStageSeg", editTradeStage, "pickEditTradeStage");
+}
+function openEditTradeSheet(fillId) {
+  clearTradeDelArm();
+  const a = getAcct();
+  const entry = a && currentDayKey && a.days ? a.days[currentDayKey] : null;
+  const fill = entry && Array.isArray(entry.fills) ? entry.fills.find((x) => x.id === fillId) : null;
+  if (!fill) {
+    showToast("Trade not found.");
+    return;
+  }
+  document.getElementById("editTradeId").value = fill.id;
+  document.getElementById("tradeSheetSub").textContent = (a ? (a.firm + " · " + a.label) : "") + " · " + currentDayKey;
+  document.getElementById("fTradeSymbol").value = fill.symbol || "";
+  document.getElementById("fTradePnl").value = String(Number(fill.pnl || 0));
+  document.getElementById("fTradeDate").value = currentDayKey;
+  document.getElementById("fTradeTime").value = fill.t || "09:30";
+  editTradeStage = normStage(fill.stage);
+  renderStageSeg("tradeStageSeg", editTradeStage, "pickEditTradeStage");
+  const errEl = document.getElementById("tradeErr");
+  if (errEl) { errEl.textContent = ""; errEl.style.display = "none"; }
+  const saveBtn = document.getElementById("btnSaveTrade");
+  if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = "Save trade"; }
+  document.getElementById("tradeSheet").classList.add("open");
+}
+async function saveEditedTrade() {
+  const fillId = (document.getElementById("editTradeId").value || "").trim();
+  if (!fillId) return;
+  const btn = document.getElementById("btnSaveTrade");
+  const errEl = document.getElementById("tradeErr");
+  if (errEl) { errEl.textContent = ""; errEl.style.display = "none"; }
+  if (btn) { btn.disabled = true; btn.textContent = "Saving..."; }
+  try {
+    const symbol = (document.getElementById("fTradeSymbol").value || "").trim();
+    const rawPnl = (document.getElementById("fTradePnl").value || "").trim();
+    const pnl = Number(rawPnl);
+    if (rawPnl === "" || !Number.isFinite(pnl)) {
+      throw new Error("Enter a valid net PnL amount (e.g. 125.50 or -60).");
+    }
+    const tradeDate = (document.getElementById("fTradeDate").value || "").trim();
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(tradeDate)) {
+      throw new Error("Select a valid trade date (YYYY-MM-DD).");
+    }
+    const timeUtc5 = (document.getElementById("fTradeTime").value || "").trim().slice(0, 5);
+    if (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(timeUtc5)) {
+      throw new Error("Enter a valid 24h UTC-5 time (HH:MM).");
+    }
+    await api("/api/admin/journal/fills/" + encodeURIComponent(fillId), {
+      method: "PATCH",
+      body: JSON.stringify({
+        symbol: symbol || null,
+        pnl,
+        tradeDate,
+        timeUtc5,
+        stage: editTradeStage
+      })
+    });
+    clearTradeDelArm();
+    document.getElementById("tradeSheet").classList.remove("open");
+    const moved = tradeDate !== currentDayKey;
+    if (moved) {
+      const dp = tradeDate.split("-").map(Number);
+      if (dp[0] && dp[1]) { viewYear = dp[0]; viewMonth = dp[1] - 1; }
+    }
+    await refreshFromServer(activeAccountId);
+    openDaySheet(tradeDate, false);
+    showToast(moved ? ("Trade moved to " + tradeDate) : "Trade updated");
+  } catch (e) {
+    const msg = e.message || "Could not update trade. Try again.";
+    if (errEl) { errEl.textContent = msg; errEl.style.display = "block"; }
+    showToast(msg);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = "Save trade"; }
+  }
+}
+async function triggerDeleteTradeRow(fillId) {
+  if (!fillId) return;
+  if (armedTradeDelId !== fillId) {
+    clearTradeDelArm();
+    armedTradeDelId = fillId;
+    openDaySheet(currentDayKey, false);
+    armedTradeDelTimer = setTimeout(() => {
+      armedTradeDelId = "";
+      if (document.getElementById("daySheet").classList.contains("open")) {
+        openDaySheet(currentDayKey, false);
+      }
+    }, 4000);
+    return;
+  }
+  clearTradeDelArm();
+  try {
+    await api("/api/admin/journal/fills/" + encodeURIComponent(fillId), { method: "DELETE" });
+    await refreshFromServer(activeAccountId);
+    openDaySheet(currentDayKey, false);
+    showToast("Trade deleted");
+  } catch (e) {
+    showToast(e.message || "Could not delete trade. Try again.");
+  }
+}
+async function triggerDeleteTradeFromSheet() {
+  const fillId = (document.getElementById("editTradeId").value || "").trim();
+  if (!fillId) return;
+  const btn = document.getElementById("btnDelTrade");
+  if (armedTradeDelId !== "sheet:" + fillId) {
+    clearTradeDelArm();
+    armedTradeDelId = "sheet:" + fillId;
+    if (btn) {
+      btn.textContent = "Confirm?";
+      btn.style.background = "var(--r)";
+      btn.style.color = "#fff";
+      btn.style.borderColor = "var(--r)";
+    }
+    armedTradeDelTimer = setTimeout(() => {
+      clearTradeDelArm();
+    }, 4000);
+    return;
+  }
+  clearTradeDelArm();
+  if (btn) btn.disabled = true;
+  try {
+    await api("/api/admin/journal/fills/" + encodeURIComponent(fillId), { method: "DELETE" });
+    document.getElementById("tradeSheet").classList.remove("open");
+    await refreshFromServer(activeAccountId);
+    openDaySheet(currentDayKey, false);
+    showToast("Trade deleted");
+  } catch (e) {
+    showToast(e.message || "Could not delete trade. Try again.");
+  } finally {
+    if (btn) btn.disabled = false;
+  }
 }
 
 function pickImportStage(st) { selectedImportStage = normStage(st); renderStageSeg("importStageSeg", selectedImportStage, "pickImportStage"); }

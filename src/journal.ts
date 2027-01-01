@@ -975,6 +975,177 @@ export async function setJournalDayStage(
   return { ok: true, stage };
 }
 
+export async function updateJournalFill(
+  env: Env,
+  traderId: string,
+  fillId: string,
+  body: {
+    symbol?: string | null;
+    pnl?: number;
+    tradeDate?: string;
+    timeUtc5?: string;
+    stage?: string;
+  }
+): Promise<{
+  ok: boolean;
+  status?: number;
+  fill?: {
+    id: string;
+    accountId: string;
+    tradeDate: string;
+    timeUtc5: string;
+    stage: TradeStage;
+    symbol: string | null;
+    pnl: number;
+  };
+  error?: string;
+}> {
+  await ensureJournalSchema(env);
+  const cleanId = (fillId || "").trim();
+  if (!cleanId) return { ok: false, status: 400, error: "Invalid trade ID." };
+
+  const existing = await env.DB.prepare(
+    `SELECT f.id, f.account_id, f.trade_date, f.stage, f.fill_time_utc5, f.fill_ts, f.symbol, f.pnl_cents
+     FROM journal_fills f
+     JOIN journal_accounts a ON a.id = f.account_id
+     WHERE f.id = ? AND a.trader_id = ?`
+  )
+    .bind(cleanId, traderId)
+    .first<{
+      id: string;
+      account_id: string;
+      trade_date: string;
+      stage: string | null;
+      fill_time_utc5: string;
+      fill_ts: number;
+      symbol: string | null;
+      pnl_cents: number;
+    }>();
+  if (!existing) return { ok: false, status: 404, error: "Trade not found." };
+
+  let nextTradeDate = existing.trade_date;
+  if (body.tradeDate !== undefined) {
+    const d = String(body.tradeDate || "").trim();
+    if (!isValidDateStr(d)) {
+      return { ok: false, status: 400, error: "Use YYYY-MM-DD format for trade date." };
+    }
+    const [yr, mo, da] = d.split("-").map(Number);
+    const check = new Date(Date.UTC(yr, mo - 1, da));
+    if (
+      check.getUTCFullYear() !== yr ||
+      check.getUTCMonth() + 1 !== mo ||
+      check.getUTCDate() !== da
+    ) {
+      return { ok: false, status: 400, error: "Invalid calendar date." };
+    }
+    nextTradeDate = d;
+  }
+
+  let nextTimeUtc5 = existing.fill_time_utc5;
+  if (body.timeUtc5 !== undefined) {
+    const t = String(body.timeUtc5 || "").trim();
+    if (!isValidHhmm(t)) {
+      return { ok: false, status: 400, error: "Use HH:MM (24h UTC-5) format for trade time." };
+    }
+    nextTimeUtc5 = t;
+  }
+
+  let nextPnlCents = existing.pnl_cents;
+  if (body.pnl !== undefined) {
+    const pnlNum = Number(body.pnl);
+    if (!Number.isFinite(pnlNum) || Math.abs(pnlNum) > 10_000_000) {
+      return { ok: false, status: 400, error: "Enter a valid net PnL amount." };
+    }
+    nextPnlCents = Math.round(pnlNum * 100);
+  }
+
+  let nextSymbol = existing.symbol;
+  if (body.symbol !== undefined) {
+    if (body.symbol === null) {
+      nextSymbol = null;
+    } else {
+      const cleaned = String(body.symbol).trim().slice(0, 32);
+      nextSymbol = cleaned || null;
+    }
+  }
+
+  let nextStage = normalizeTradeStage(existing.stage);
+  if (body.stage !== undefined) {
+    if (body.stage !== "eval" && body.stage !== "funded" && body.stage !== "live") {
+      return { ok: false, status: 400, error: "Stage must be eval, funded, or live." };
+    }
+    nextStage = body.stage;
+  }
+
+  let nextFillTs = existing.fill_ts;
+  if (nextTradeDate !== existing.trade_date || nextTimeUtc5 !== existing.fill_time_utc5) {
+    const [yr, mo, da] = nextTradeDate.split("-").map(Number);
+    const [hr, mn] = nextTimeUtc5.split(":").map(Number);
+    nextFillTs = Date.UTC(yr, mo - 1, da, hr, mn, 0) + 5 * 3600 * 1000;
+  }
+
+  await env.DB.prepare(
+    `UPDATE journal_fills
+     SET trade_date = ?, stage = ?, fill_time_utc5 = ?, fill_ts = ?, symbol = ?, pnl_cents = ?
+     WHERE id = ? AND account_id = ?`
+  )
+    .bind(
+      nextTradeDate,
+      nextStage,
+      nextTimeUtc5,
+      nextFillTs,
+      nextSymbol,
+      nextPnlCents,
+      existing.id,
+      existing.account_id
+    )
+    .run();
+
+  return {
+    ok: true,
+    fill: {
+      id: existing.id,
+      accountId: existing.account_id,
+      tradeDate: nextTradeDate,
+      timeUtc5: nextTimeUtc5,
+      stage: nextStage,
+      symbol: nextSymbol,
+      pnl: Math.round(nextPnlCents) / 100,
+    },
+  };
+}
+
+export async function deleteJournalFill(
+  env: Env,
+  traderId: string,
+  fillId: string
+): Promise<{ ok: boolean; status?: number; id?: string; accountId?: string; tradeDate?: string; error?: string }> {
+  await ensureJournalSchema(env);
+  const cleanId = (fillId || "").trim();
+  if (!cleanId) return { ok: false, status: 400, error: "Invalid trade ID." };
+
+  const existing = await env.DB.prepare(
+    `SELECT f.id, f.account_id, f.trade_date
+     FROM journal_fills f
+     JOIN journal_accounts a ON a.id = f.account_id
+     WHERE f.id = ? AND a.trader_id = ?`
+  )
+    .bind(cleanId, traderId)
+    .first<{ id: string; account_id: string; trade_date: string }>();
+  if (!existing) return { ok: false, status: 404, error: "Trade not found." };
+
+  await env.DB.prepare("DELETE FROM journal_fills WHERE id = ? AND account_id = ?")
+    .bind(existing.id, existing.account_id)
+    .run();
+
+  return {
+    ok: true,
+    id: existing.id,
+    accountId: existing.account_id,
+    tradeDate: existing.trade_date,
+  };
+}
+
 export async function updateJournalSessionMoods(
   env: Env,
   traderId: string,

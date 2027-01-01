@@ -29,6 +29,7 @@ import {
   authenticateApiToken,
   createTraderApiToken,
   deleteJournalAccount,
+  deleteJournalFill,
   deleteJournalWindow,
   ExtensionFillInput,
   getActiveJournalSession,
@@ -43,6 +44,7 @@ import {
   setJournalDayStage,
   startJournalSession,
   stopJournalSession,
+  updateJournalFill,
   updateJournalSessionMoods,
   getOrCreatePnlShareConfig,
   getPublicPnlByShareId,
@@ -591,6 +593,29 @@ export default {
       };
       const res = await setJournalDayStage(env, access.trader.id, body.accountId || "", body.tradeDate || "", body.stage || "funded");
       return json(res, res.ok ? 200 : 400);
+    }
+
+    if (req.method === "PATCH" && path.startsWith("/api/admin/journal/fills/")) {
+      const access = await getJournalAccess(req, env);
+      if (!access) return json({ error: "Sign in required." }, 401);
+      const fillId = decodeURIComponent(path.slice("/api/admin/journal/fills/".length));
+      const body = (await req.json().catch(() => ({}))) as {
+        symbol?: string | null;
+        pnl?: number;
+        tradeDate?: string;
+        timeUtc5?: string;
+        stage?: string;
+      };
+      const res = await updateJournalFill(env, access.trader.id, fillId, body);
+      return json(res, res.ok ? 200 : (res.status || 400));
+    }
+
+    if (req.method === "DELETE" && path.startsWith("/api/admin/journal/fills/")) {
+      const access = await getJournalAccess(req, env);
+      if (!access) return json({ error: "Sign in required." }, 401);
+      const fillId = decodeURIComponent(path.slice("/api/admin/journal/fills/".length));
+      const res = await deleteJournalFill(env, access.trader.id, fillId);
+      return json(res, res.ok ? 200 : (res.status || 400));
     }
 
     if (req.method === "POST" && path === "/api/admin/journal/settings") {
