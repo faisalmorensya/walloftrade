@@ -32,7 +32,9 @@ Project guidelines, recent architecture notes, and verification rules for coding
    - Topbar uses a non-wrapping `+ Log` button opening `#importSheet` with a 3-tab `role="tablist"` (**Extension** | **CSV** | **MCP**) and inline Sync Key generation (`POST /api/admin/journal/tokens`).
 2. **Account Size Presets & Editing**:
    - Account creation and editing support selectable size presets (`5k`, `10k`, `25k`, `50k`, `100k`, `150k`) alongside manual custom input.
-3. **Open-Source Hygiene**:
+3. **Cumulative Journal & Public PnL Stats**:
+   - Account KPIs (stage strip `All / Eval / Funded / Live`, `NET / PF / WIN / BEST / TRADES`, discipline metrics, private hero PnL, sparkline, goal progress, drawdown, and account picker PnL) stay **cumulative across all trading days** and never reset on a new month; only the calendar grid switches months.
+4. **Open-Source Hygiene**:
    - All standalone design wireframe/mockup HTML files have been removed from the root.
    - All incremental SQL migrations live in `migrations/` (kept public for self-hosters; keep them strictly DDL without secrets).
    - `wrangler.toml` is gitignored and untracked; always update `wrangler.example.toml` when adding new bindings or vars.
@@ -47,11 +49,14 @@ Project guidelines, recent architecture notes, and verification rules for coding
 - Always read and follow the `wot-ui-craft` skill (`.agents/skills/wot-ui-craft/SKILL.md`) before modifying any UI (`src/journal_ui.ts`, `src/pnl_ui.ts`, `src/ui.ts`, `extension/popup.html`).
 - Preserve the locked **Quiet Minimalist** light theme and **440px mobile-first centered shell**.
 
-## Verification & Safety Guardrails
+## Verification & Release Workflow
 
 - **Always run the `verify-ssr` skill check** after TypeScript or SSR UI template edits (`src/journal_ui.ts`, `src/ui.ts`, `src/pnl_ui.ts`):
   ```bash
   node .agents/skills/verify-ssr/scripts/verify_ssr.mjs
   ```
   (Runs `./node_modules/.bin/tsc --noEmit` and validates every rendered inline `<script>` block with Node's `vm.Script`.)
-- **Never run `npm run deploy` or `git push`** unless the user explicitly asks to deploy or push in that turn.
+- **Always commit, push, and deploy after verified code edits** (unless the user explicitly asks to hold off):
+  1. Stage only the relevant modified files and `git commit` with a concise message.
+  2. `git push origin main`.
+  3. Run `npm run deploy` to deploy the Worker to `walloftrade.com`.

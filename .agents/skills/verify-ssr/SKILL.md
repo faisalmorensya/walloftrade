@@ -30,6 +30,14 @@ node .agents/skills/verify-ssr/scripts/verify_ssr.mjs
 4. Extracts every inline `<script>` body and compiles it with Node's `vm.Script` to guarantee valid JavaScript syntax.
 5. Cleans up its temporary directory and exits with code `0` on success or `1` with the exact failing template and syntax error.
 
+## Ship After Verification Passes
+
+Once `verify_ssr.mjs` exits `0` for completed code edits (unless the user explicitly asks not to commit/deploy):
+
+1. Stage the modified files and commit with a concise message (`git add ... && git commit -m "..."`).
+2. Push to main (`git push origin main`).
+3. Deploy the Cloudflare Worker (`npm run deploy`).
+
 ## Adding New SSR Views
 
 If you add a new exported SSR HTML renderer containing a `<script>` tag, add a fixture call for it in [verify_ssr.mjs](./scripts/verify_ssr.mjs) so future edits remain covered.

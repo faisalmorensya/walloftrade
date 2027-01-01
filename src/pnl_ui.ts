@@ -531,14 +531,9 @@ function getSelectedAccounts() {
   return ACCOUNTS;
 }
 
-function getActiveStageInfo(ymPrefix) {
+function getActiveStageInfo() {
   const accts = getSelectedAccounts();
-  const allSummary = {
-    eval: { pnl: 0, days: 0, trades: 0 },
-    funded: { pnl: 0, days: 0, trades: 0 },
-    live: { pnl: 0, days: 0, trades: 0 }
-  };
-  const monthSummary = {
+  const summary = {
     eval: { pnl: 0, days: 0, trades: 0 },
     funded: { pnl: 0, days: 0, trades: 0 },
     live: { pnl: 0, days: 0, trades: 0 }
@@ -551,9 +546,9 @@ function getActiveStageInfo(ymPrefix) {
       PUB_STAGES.forEach((st) => {
         const s = acct.stageSummary[st];
         if (!s) return;
-        allSummary[st].pnl = Math.round((allSummary[st].pnl + Number(s.pnl || 0)) * 100) / 100;
-        allSummary[st].days += Number(s.days || 0);
-        allSummary[st].trades += Number(s.trades || 0);
+        summary[st].pnl = Math.round((summary[st].pnl + Number(s.pnl || 0)) * 100) / 100;
+        summary[st].days += Number(s.days || 0);
+        summary[st].trades += Number(s.trades || 0);
       });
     } else {
       Object.values(acct.days || {}).forEach((d) => {
@@ -561,46 +556,17 @@ function getActiveStageInfo(ymPrefix) {
         const seenDay = {};
         fills.forEach((f) => {
           const st = (f.stage === "eval" || f.stage === "funded" || f.stage === "live") ? f.stage : as;
-          allSummary[st].pnl = Math.round((allSummary[st].pnl + Number(f.pnl || 0)) * 100) / 100;
-          allSummary[st].trades += 1;
+          summary[st].pnl = Math.round((summary[st].pnl + Number(f.pnl || 0)) * 100) / 100;
+          summary[st].trades += 1;
           seenDay[st] = true;
         });
-        Object.keys(seenDay).forEach((st) => { allSummary[st].days += 1; });
-      });
-    }
-    if (ymPrefix) {
-      Object.entries(acct.days || {}).forEach(([ds, d]) => {
-        if (!ds.startsWith(ymPrefix)) return;
-        const fills = Array.isArray(d.fills) ? d.fills : [];
-        if (fills.length) {
-          const seenDay = {};
-          fills.forEach((f) => {
-            const st = (f.stage === "eval" || f.stage === "funded" || f.stage === "live") ? f.stage : as;
-            monthSummary[st].pnl = Math.round((monthSummary[st].pnl + Number(f.pnl || 0)) * 100) / 100;
-            monthSummary[st].trades += 1;
-            seenDay[st] = true;
-          });
-          Object.keys(seenDay).forEach((st) => { monthSummary[st].days += 1; });
-        } else if (d.stagePnl) {
-          PUB_STAGES.forEach((st) => {
-            if (d.stagePnl[st] !== undefined && d.stagePnl[st] !== null) {
-              monthSummary[st].pnl = Math.round((monthSummary[st].pnl + Number(d.stagePnl[st])) * 100) / 100;
-              monthSummary[st].days += 1;
-              monthSummary[st].trades += Number(d.trades || 0);
-            }
-          });
-        } else {
-          monthSummary[as].pnl = Math.round((monthSummary[as].pnl + Number(d.pnl || 0)) * 100) / 100;
-          monthSummary[as].days += 1;
-          monthSummary[as].trades += Number(d.trades || 0);
-        }
+        Object.keys(seenDay).forEach((st) => { summary[st].days += 1; });
       });
     }
   });
-  const summary = ymPrefix ? monthSummary : allSummary;
-  const visible = PUB_STAGES.filter((st) => allSummary[st].trades > 0 || allSummary[st].days > 0 || accts.some((a) => a.stage === st));
+  const visible = PUB_STAGES.filter((st) => summary[st].trades > 0 || summary[st].days > 0 || accts.some((a) => a.stage === st));
   const totalPnl = Math.round((summary.eval.pnl + summary.funded.pnl + summary.live.pnl) * 100) / 100;
-  return { summary, allSummary, visible, totalPnl, highestAcctStage };
+  return { summary, visible, totalPnl, highestAcctStage };
 }
 
 function selectStage(st) {
@@ -829,8 +795,7 @@ function render() {
     return;
   }
 
-  const ymPrefix = viewYear + "-" + pad2(viewMonth + 1) + "-";
-  const stageInfo = getActiveStageInfo(ymPrefix);
+  const stageInfo = getActiveStageInfo();
   if (activeStage !== "all" && !stageInfo.visible.includes(activeStage)) {
     activeStage = "all";
   }
@@ -839,41 +804,40 @@ function render() {
   const days = getActiveDaysMap();
   const monthNames = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 
-  let monthNet = 0;
-  let monthGrossProfit = 0;
-  let monthGrossLoss = 0;
+  let totalNet = 0;
+  let totalGrossProfit = 0;
+  let totalGrossLoss = 0;
   let winDays = 0;
   let lossDays = 0;
   let tradingDays = 0;
   let totalTrades = 0;
   let bestDay = null;
   let bestDayDate = null;
-  let monthInHours = 0;
-  let monthOutHours = 0;
-  let monthBreachDays = 0;
-  let monthSessCount = 0;
-  let monthSessHours = 0;
+  let totalInHours = 0;
+  let totalOutHours = 0;
+  let totalBreachDays = 0;
+  let totalSessCount = 0;
+  let totalSessHours = 0;
 
   Object.entries(days).forEach(([ds, d]) => {
-    if (!ds.startsWith(ymPrefix)) return;
     tradingDays++;
     const p = Number(d.pnl || 0);
-    monthNet = Math.round((monthNet + p) * 100) / 100;
+    totalNet = Math.round((totalNet + p) * 100) / 100;
     const gp = Number(d.grossProfit !== undefined ? d.grossProfit : (p > 0 ? p : 0));
     const gl = Number(d.grossLoss !== undefined ? d.grossLoss : (p < 0 ? Math.abs(p) : 0));
-    monthGrossProfit = Math.round((monthGrossProfit + gp) * 100) / 100;
-    monthGrossLoss = Math.round((monthGrossLoss + gl) * 100) / 100;
+    totalGrossProfit = Math.round((totalGrossProfit + gp) * 100) / 100;
+    totalGrossLoss = Math.round((totalGrossLoss + gl) * 100) / 100;
     totalTrades += Number(d.trades || 0);
     if (p > 0) winDays++;
     else if (p < 0) lossDays++;
     if (bestDay === null || p > bestDay) { bestDay = p; bestDayDate = ds; }
     if (SHOW_DISC) {
-      monthInHours += Number(d.inHoursCount || 0);
-      monthOutHours += Number(d.outOfHoursCount || 0);
-      if (d.maxLossBreach) monthBreachDays++;
+      totalInHours += Number(d.inHoursCount || 0);
+      totalOutHours += Number(d.outOfHoursCount || 0);
+      if (d.maxLossBreach) totalBreachDays++;
       if (Array.isArray(d.sessions)) {
-        monthSessCount += d.sessions.length;
-        d.sessions.forEach((s) => { monthSessHours += Number(s.hours || 0); });
+        totalSessCount += d.sessions.length;
+        d.sessions.forEach((s) => { totalSessHours += Number(s.hours || 0); });
       }
     }
   });
@@ -883,16 +847,16 @@ function render() {
   let pfVal = "—";
   let pfSub = "No trades";
   let pfCol = "var(--ink)";
-  if (tradingDays > 0 && (monthGrossProfit > 0 || monthGrossLoss > 0)) {
-    if (monthGrossLoss <= 0) {
+  if (tradingDays > 0 && (totalGrossProfit > 0 || totalGrossLoss > 0)) {
+    if (totalGrossLoss <= 0) {
       pfVal = "∞";
       pfCol = "var(--g)";
-      pfSub = fmtCompact(monthGrossProfit) + (IS_RR ? " / 0R" : " / $0");
+      pfSub = fmtCompact(totalGrossProfit) + (IS_RR ? " / 0R" : " / $0");
     } else {
-      const pf = monthGrossProfit / monthGrossLoss;
+      const pf = totalGrossProfit / totalGrossLoss;
       pfVal = pf.toFixed(2);
       pfCol = pf >= 1.5 ? "var(--g)" : pf < 1 ? "var(--r)" : "var(--ink)";
-      pfSub = fmtCompact(monthGrossProfit) + " / -" + fmtCompact(monthGrossLoss).replace(/^[+-]/, "");
+      pfSub = fmtCompact(totalGrossProfit) + " / -" + fmtCompact(totalGrossLoss).replace(/^[+-]/, "");
     }
   }
 
@@ -1001,7 +965,7 @@ function render() {
     return '<div class="cal-row ' + (is7d ? "d7" : "d5") + '">' + cellsHtml + wkCell + '</div>';
   }).join("");
 
-  const netCol = monthNet > 0 ? "var(--g)" : monthNet < 0 ? "var(--r)" : "var(--ink)";
+  const netCol = totalNet > 0 ? "var(--g)" : totalNet < 0 ? "var(--r)" : "var(--ink)";
   const bestStr = bestDay === null ? "—" : fmtSigned(bestDay);
   const bestCol = bestDay !== null && bestDay > 0 ? "var(--g)" : bestDay !== null && bestDay < 0 ? "var(--r)" : "var(--ink)";
   const shortMonths = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
@@ -1009,19 +973,19 @@ function render() {
 
   let discStripHtml = '';
   if (SHOW_DISC) {
-    const timedFills = monthInHours + monthOutHours;
-    const ihVal = timedFills > 0 ? (Math.round((monthInHours / timedFills) * 100) + '%') : '—';
-    const ihCol = timedFills === 0 ? 'var(--ink)' : (monthOutHours === 0 ? 'var(--g)' : 'var(--a)');
-    const ihSub = timedFills > 0 ? (monthInHours + '/' + timedFills + ' fills') : 'No timed fills';
-    const mlVal = tradingDays > 0 ? (monthBreachDays === 0 ? 'Clean' : (monthBreachDays + ' breach' + (monthBreachDays === 1 ? '' : 'es'))) : '—';
-    const mlCol = tradingDays === 0 ? 'var(--ink)' : (monthBreachDays === 0 ? 'var(--g)' : 'var(--r)');
-    const mlSub = tradingDays > 0 ? ((tradingDays - monthBreachDays) + '/' + tradingDays + ' days ok') : 'No trades';
-    const shVal = monthSessHours > 0 ? (monthSessHours.toFixed(1).replace(/\\.0$/, '') + 'h') : (monthSessCount > 0 ? (monthSessCount + 's') : '—');
-    const shSub = monthSessCount > 0 ? (monthSessCount + ' session' + (monthSessCount === 1 ? '' : 's')) : 'None logged';
+    const timedFills = totalInHours + totalOutHours;
+    const ihVal = timedFills > 0 ? (Math.round((totalInHours / timedFills) * 100) + '%') : '—';
+    const ihCol = timedFills === 0 ? 'var(--ink)' : (totalOutHours === 0 ? 'var(--g)' : 'var(--a)');
+    const ihSub = timedFills > 0 ? (totalInHours + '/' + timedFills + ' fills') : 'No timed fills';
+    const mlVal = tradingDays > 0 ? (totalBreachDays === 0 ? 'Clean' : (totalBreachDays + ' breach' + (totalBreachDays === 1 ? '' : 'es'))) : '—';
+    const mlCol = tradingDays === 0 ? 'var(--ink)' : (totalBreachDays === 0 ? 'var(--g)' : 'var(--r)');
+    const mlSub = tradingDays > 0 ? ((tradingDays - totalBreachDays) + '/' + tradingDays + ' days ok') : 'No trades';
+    const shVal = totalSessHours > 0 ? (totalSessHours.toFixed(1).replace(/\\.0$/, '') + 'h') : (totalSessCount > 0 ? (totalSessCount + 's') : '—');
+    const shSub = totalSessCount > 0 ? (totalSessCount + ' session' + (totalSessCount === 1 ? '' : 's')) : 'None logged';
     const winsHtml = TRADING_WINDOWS.length
       ? '<div class="disc-wins"><span class="mono" style="font-size:10.5px;color:var(--faint);">Windows:</span>' + TRADING_WINDOWS.map((w) => '<span class="disc-win-chip mono">' + escHtml(w.name) + ' ' + escHtml(w.startUtc5) + '–' + escHtml(w.endUtc5) + '</span>').join('') + '</div>'
       : '';
-    discStripHtml = '<section class="disc-card" aria-label="Monthly discipline metrics">'
+    discStripHtml = '<section class="disc-card" aria-label="Account discipline metrics">'
       + '<div class="disc-head"><span>Discipline</span><span class="mono" style="font-weight:500;text-transform:none;">UTC-5 rules</span></div>'
       + '<div class="disc-grid">'
         + '<div class="disc-cell"><span class="disc-l">In-Hours</span><span class="disc-v mono num" style="color:' + ihCol + ';">' + ihVal + '</span><span class="disc-s mono">' + ihSub + '</span></div>'
@@ -1052,8 +1016,7 @@ function render() {
     stageInfo.visible.forEach((st) => {
       const m = PUB_STAGE_META[st];
       const s = stageInfo.summary[st];
-      const allS = stageInfo.allSummary ? stageInfo.allSummary[st] : s;
-      const isGraduated = (STAGE_ORDER[stageInfo.highestAcctStage] || 0) > (STAGE_ORDER[st] || 0) && allS.pnl > 0;
+      const isGraduated = (STAGE_ORDER[stageInfo.highestAcctStage] || 0) > (STAGE_ORDER[st] || 0) && s.pnl > 0;
       const isOn = activeStage === st;
       tabs.push(
         '<button type="button" role="tab" aria-selected="' + (isOn ? "true" : "false") + '" class="stage-tab' + (isOn ? " on" : "") + '" onclick="selectStage(\\'' + st + '\\')">'
@@ -1071,7 +1034,7 @@ function render() {
     + acctRowHtml
     + stageStripHtml
     + '<section class="kpi-bar">'
-      + '<div class="kpi"><span class="kpi-l">Net</span><div class="kpi-row"><span class="kpi-v num mono" style="color:' + netCol + ';">' + fmtSigned(monthNet) + '</span></div></div>'
+      + '<div class="kpi"><span class="kpi-l">Net</span><div class="kpi-row"><span class="kpi-v num mono" style="color:' + netCol + ';">' + fmtSigned(totalNet) + '</span></div></div>'
       + '<div class="kpi" title="' + escHtml(pfSub) + '"><span class="kpi-l">PF</span><div class="kpi-row"><span class="kpi-v num mono" style="color:' + pfCol + ';">' + pfVal + '</span></div></div>'
       + '<div class="kpi"><span class="kpi-l">Win</span><div class="kpi-row"><span class="kpi-v num mono">' + (tradingDays ? (dayWr + "%") : "—") + '</span>' + (tradingDays ? '<span class="kpi-s mono">' + winDays + 'W/' + lossDays + 'L</span>' : '') + '</div></div>'
       + '<div class="kpi"><span class="kpi-l">Best</span><div class="kpi-row"><span class="kpi-v num mono" style="color:' + bestCol + ';">' + bestStr + '</span>' + (bestShortDate ? '<span class="kpi-s">' + escHtml(bestShortDate) + '</span>' : '') + '</div></div>'
