@@ -176,8 +176,8 @@ export const WOT_PROMO_FIRMS: WotPromoFirm[] = [
     status: "active",
     category: "Futures & CFD",
     code: WOT_PROMO_CODE,
-    offer: "Partner discount",
-    note: "Apply code WOT in the promo field at checkout on FundedNext CFD or Futures accounts.",
+    offer: "",
+    note: "Valid on CFD and Futures accounts.",
     url: "https://fundednext.com",
     logoUrl: "/assets/fundednext-logo.png",
     logoWidth: 178,
@@ -322,13 +322,13 @@ export function renderLandingHtml(
       <div class="promo-card-id">
         <span class="promo-code-chip mono">${esc(WOT_PROMO_CODE)}</span>
         <div style="min-width:0;">
-          <div class="promo-card-h">Prop firm promo code</div>
-          <div class="promo-card-sub">Save at checkout on partner prop firms</div>
+          <div class="promo-card-h">Prop firm promo</div>
+          <div class="promo-card-sub">Use at checkout</div>
         </div>
       </div>
       <div class="promo-card-actions">
         <button type="button" class="promo-act-btn mono" id="btnCopyHomePromo">Copy ${esc(WOT_PROMO_CODE)}</button>
-        <a class="promo-act-btn" href="/promos">Eligible firms →</a>
+        <a class="promo-act-btn" href="/promos">Firms →</a>
       </div>
     </section>
 
@@ -1718,7 +1718,6 @@ export function renderRanksHtml(appUrl: string, signedInHandle?: string): string
 export function renderPromosHtml(appUrl: string, signedInHandle?: string): string {
   const backHref = signedInHandle ? "/journal" : "/";
   const activeFirms = WOT_PROMO_FIRMS.filter((f) => f.status === "active");
-  const activeCountLabel = activeFirms.length === 1 ? "1 active firm" : `${activeFirms.length} active firms`;
 
   const firmCardsHtml = activeFirms
     .map((f) => {
@@ -1728,17 +1727,12 @@ export function renderPromosHtml(appUrl: string, signedInHandle?: string): strin
       return `<article class="pr-firm">
         <div class="pr-firm-head">
           <div class="pr-firm-brand">${brandHtml}</div>
-          <span class="badge green mono">Active</span>
+          <span class="pr-cat mono">${esc(f.category)}</span>
         </div>
         <div class="pr-firm-body">
-          <div class="pr-firm-meta">
-            <span class="pr-meta-pill">${esc(f.category)}</span>
-            <span class="pr-meta-pill mono">Code: ${esc(f.code)}</span>
-          </div>
-          <p class="pr-firm-note">${esc(f.note)}</p>
           <div class="pr-firm-actions">
             <button type="button" class="cta sec" style="margin-top:0;min-height:40px;font-size:12.5px;" data-copy-code="${esc(f.code)}">Copy ${esc(f.code)}</button>
-            <a class="cta" style="min-height:40px;font-size:12.5px;" href="${esc(f.url)}" target="_blank" rel="noopener noreferrer" aria-label="Visit ${esc(f.name)}">Visit site ↗</a>
+            <a class="cta" style="min-height:40px;font-size:12.5px;" href="${esc(f.url)}" target="_blank" rel="noopener noreferrer" aria-label="Open ${esc(f.name)}">${esc(f.name)} ↗</a>
           </div>
         </div>
       </article>`;
@@ -1747,34 +1741,25 @@ export function renderPromosHtml(appUrl: string, signedInHandle?: string): strin
 
   return `<!DOCTYPE html><html lang="en"><head>
 <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/><link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2"/><link rel="apple-touch-icon" href="/favicon.svg?v=2"/>
-<title>Promo Code ${esc(WOT_PROMO_CODE)} · walloftrade</title>
-<meta property="og:title" content="Prop Firm Promo Code ${esc(WOT_PROMO_CODE)} · walloftrade"/>
-<meta property="og:description" content="Use official WallOfTrade promo code ${esc(WOT_PROMO_CODE)} on eligible partner prop firms."/>
+<title>Promo ${esc(WOT_PROMO_CODE)} · walloftrade</title>
+<meta property="og:title" content="Promo code ${esc(WOT_PROMO_CODE)} · walloftrade"/>
+<meta property="og:description" content="Use code ${esc(WOT_PROMO_CODE)} at checkout."/>
 <meta property="og:url" content="${esc(appUrl.replace(/\/$/, ""))}/promos"/>
 <style>${BASE_CSS}
 .pr-code-card{background:var(--soft);border:1px solid var(--border);border-radius:14px;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}
 .pr-code-lbl{font-size:10.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
-.pr-code-val{font-size:28px;font-weight:700;letter-spacing:.06em;line-height:1.1;color:var(--ink);margin-top:3px}
-.pr-code-meta{font-size:11.5px;color:var(--muted);margin-top:4px}
+.pr-code-val{font-size:28px;font-weight:700;letter-spacing:.06em;line-height:1.1;color:var(--ink);margin-top:2px}
 .pr-sec{padding:16px 0;border-top:1px solid var(--line)}
-.pr-sec-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
-.pr-h{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--subtle);margin:0}
-.pr-cnt{font-size:11px;color:var(--muted)}
+.pr-h{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--subtle);margin:0 0 12px}
 .pr-firm{background:#fff;border:1px solid var(--border);border-radius:14px;overflow:hidden;margin-bottom:10px}
 .pr-firm:last-child{margin-bottom:0}
-.pr-firm-head{padding:16px 16px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px}
+.pr-firm-head{padding:16px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px}
 .pr-firm-brand{min-width:0;display:flex;align-items:center}
 .pr-firm-logo{display:block;height:17px;width:auto;max-width:196px;object-fit:contain}
 .pr-firm-name{font-size:16px;font-weight:700;letter-spacing:-.02em;color:var(--ink);line-height:1.2}
-.pr-firm-body{padding:14px 16px 16px}
-.pr-firm-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:10px}
-.pr-meta-pill{display:inline-flex;align-items:center;padding:3px 8px;border-radius:6px;background:var(--soft);border:1px solid var(--line);font-size:11px;font-weight:600;color:var(--ink)}
-.pr-firm-note{margin:0 0 14px;font-size:12.5px;line-height:1.5;color:var(--muted)}
+.pr-cat{display:inline-flex;align-items:center;padding:3px 8px;border-radius:6px;background:var(--soft);border:1px solid var(--line);font-size:10.5px;font-weight:600;color:var(--muted);white-space:nowrap;flex-shrink:0}
+.pr-firm-body{padding:12px 16px 14px}
 .pr-firm-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.pr-step{display:flex;align-items:flex-start;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:12.5px;color:var(--ink);line-height:1.45}
-.pr-step:last-child{border-bottom:none;padding-bottom:0}
-.pr-step-num{width:20px;height:20px;border-radius:6px;background:var(--soft);border:1px solid var(--border);color:var(--ink);font-size:11px;font-weight:700;display:inline-grid;place-items:center;flex-shrink:0;margin-top:1px}
-.pr-more{margin-top:12px;padding:11px 13px;border-radius:10px;background:var(--soft);border:1px solid var(--line);font-size:12px;color:var(--muted);line-height:1.45}
 .pr-copy-ok{background:var(--gbg)!important;border-color:var(--gb)!important;color:var(--g)!important}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 </style></head><body>
@@ -1784,44 +1769,25 @@ export function renderPromosHtml(appUrl: string, signedInHandle?: string): strin
     <a class="pill outline" href="${backHref}">← Back</a>
   </header>
   <main class="main" style="padding-bottom:44px;">
-    <div style="margin-bottom:10px;">
-      <span class="badge muted mono" style="font-size:11px;letter-spacing:.05em;">PARTNER PROMOS</span>
-    </div>
-    <h1 style="margin:0 0 8px;font-size:26px;line-height:1.12;letter-spacing:-.035em;">Prop firm promo code.</h1>
+    <h1 style="margin:0 0 6px;font-size:26px;line-height:1.12;letter-spacing:-.035em;">Promo code</h1>
     <p style="margin:0 0 18px;font-size:13.5px;color:var(--muted);line-height:1.5;">
-      Use one official code across WallOfTrade partner prop firms. Active eligible firms are listed below.
+      Enter <strong class="mono" style="color:var(--ink);">${esc(WOT_PROMO_CODE)}</strong> at checkout.
     </p>
 
     <div class="pr-code-card">
       <div style="min-width:0;">
-        <div class="pr-code-lbl mono">Promo code</div>
+        <div class="pr-code-lbl mono">Code</div>
         <div class="pr-code-val mono num">${esc(WOT_PROMO_CODE)}</div>
-        <div class="pr-code-meta">${esc(activeCountLabel)} · Apply at checkout</div>
       </div>
       <button type="button" class="pill" style="min-height:40px;padding:0 16px;font-size:12.5px;flex-shrink:0;" data-copy-code="${esc(WOT_PROMO_CODE)}">Copy ${esc(WOT_PROMO_CODE)}</button>
     </div>
 
-    <section class="pr-sec" aria-label="Eligible prop firms">
-      <div class="pr-sec-head">
-        <h2 class="pr-h mono">Eligible Firms</h2>
-        <span class="pr-cnt mono">${esc(activeCountLabel)}</span>
-      </div>
+    <section class="pr-sec" aria-label="Prop firms">
+      <h2 class="pr-h mono">Firms</h2>
       ${firmCardsHtml}
-      <div class="pr-more">
-        <strong style="color:var(--ink);">More firms coming soon.</strong> Code <span class="mono" style="font-weight:700;color:var(--ink);">${esc(WOT_PROMO_CODE)}</span> applies only to active partner firms listed on this page.
-      </div>
     </section>
 
-    <section class="pr-sec" aria-label="How to apply promo code">
-      <div class="pr-sec-head">
-        <h2 class="pr-h mono">How to Apply</h2>
-      </div>
-      <div class="pr-step"><span class="pr-step-num mono">1</span><span>Copy code <strong class="mono">${esc(WOT_PROMO_CODE)}</strong> using any copy button above.</span></div>
-      <div class="pr-step"><span class="pr-step-num mono">2</span><span>Enter <strong class="mono">${esc(WOT_PROMO_CODE)}</strong> in the promo or coupon field at checkout on an eligible firm.</span></div>
-      <div class="pr-step"><span class="pr-step-num mono">3</span><span>Track your account rules, journal fills, and verify payouts in <a href="${signedInHandle ? "/journal" : "/start"}" style="color:var(--ink);font-weight:600;text-decoration:underline;text-underline-offset:2px;">WallOfTrade</a>.</span></div>
-    </section>
-
-    <div class="foot"><a href="/ranks">Ranks</a> · <a href="/methodology">Verification methodology</a>${COFFEE_FOOTER}</div>
+    <div class="foot"><a href="/ranks">Ranks</a> · <a href="/methodology">Methodology</a>${COFFEE_FOOTER}</div>
   </main>
 </div>
 <div id="promoLiveStatus" class="sr-only" role="status" aria-live="polite"></div>
@@ -1835,7 +1801,7 @@ export function renderPromosHtml(appUrl: string, signedInHandle?: string): strin
       const done = () => {
         btn.textContent = "✓ Copied";
         btn.classList.add("pr-copy-ok");
-        if (statusEl) statusEl.textContent = "Copied promo code " + code;
+        if (statusEl) statusEl.textContent = "Copied " + code;
         setTimeout(() => {
           btn.textContent = orig;
           btn.classList.remove("pr-copy-ok");
