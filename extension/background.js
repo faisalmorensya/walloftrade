@@ -142,12 +142,19 @@ async function enqueueFills(source, fills, manual) {
   }
 
   const accountId =
-    source === "vest_markets"
-      ? cfg.vestAccountId || cfg.tvAccountId
-      : cfg.tvAccountId || cfg.vestAccountId;
+    source === "vest_markets" ? cfg.vestAccountId : cfg.tvAccountId;
 
   if (!accountId) {
-    return { ok: false, error: "Select a target journal account first." };
+    if (!manual) {
+      return { ok: true, skippedAll: true, inserted: 0, skipped: 0 };
+    }
+    return {
+      ok: false,
+      error:
+        source === "vest_markets"
+          ? "Select a Vest Markets account in the extension popup first."
+          : "Select a TradingView account in the extension popup first.",
+    };
   }
 
   const seenSet = new Set(cfg.seenHashes);

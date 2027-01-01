@@ -5,7 +5,9 @@ const keyDrawer = document.getElementById("keyDrawer");
 const handleBadge = document.getElementById("handleBadge");
 const sessionCard = document.getElementById("sessionCard");
 const tvChip = document.getElementById("tvChip");
+const syncTitle = document.getElementById("syncTitle");
 const tvSelect = document.getElementById("tvAccountSelect");
+const vestSelect = document.getElementById("vestAccountSelect");
 const fillsMini = document.getElementById("fillsMini");
 const btnAutoSync = document.getElementById("btnAutoSync");
 const btnSyncNow = document.getElementById("btnSyncNow");
@@ -59,22 +61,25 @@ function renderAutoSync() {
   btnAutoSync.className = "pill mono" + (autoSync ? " on" : "");
 }
 
-function populateSelect(accounts, selectedId) {
-  tvSelect.innerHTML = "";
-  if (!accounts.length) {
-    const opt = document.createElement("option");
-    opt.value = "";
-    opt.textContent = "No accounts found";
-    tvSelect.appendChild(opt);
-    return;
-  }
+function populateAccountSelect(selectEl, accounts, selectedId, offLabel) {
+  selectEl.innerHTML = "";
+  const offOpt = document.createElement("option");
+  offOpt.value = "";
+  offOpt.textContent = offLabel;
+  if (!selectedId) offOpt.selected = true;
+  selectEl.appendChild(offOpt);
+
   for (const a of accounts) {
     const opt = document.createElement("option");
     opt.value = a.id;
     opt.textContent = `${a.firm} · ${a.label} (${a.stage})`;
     if (a.id === selectedId) opt.selected = true;
-    tvSelect.appendChild(opt);
+    selectEl.appendChild(opt);
   }
+}
+
+function isVestUrl(url) {
+  return Boolean(url && (url.includes("vestmarkets.com") || url.includes("vest.exchange")));
 }
 
 function renderSessionCard() {
@@ -237,12 +242,52 @@ async function handleStopSession() {
   }
 }
 
-async function inspectActiveTradingViewTab() {
+async function inspectActiveTab() {
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (tab && tab.id && isVestUrl(tab.url)) {
+      if (syncTitle) syncTitle.textContent = "VEST MARKETS SYNC";
+      if (!vestSelect.value) {
+        tvChip.className = "tv-chip mono";
+        tvChip.textContent = "○ Vest sync off";
+        fillsMini.style.display = "none";
+        return;
+      }
+      const res = await chrome.tabs.sendMessage(tab.id, { type: "WOT_GET_VEST_STATUS" });
+      if (!res || !res.ok) {
+        tvChip.className = "tv-chip mono";
+        tvChip.textContent = "○ Refresh Vest tab";
+        fillsMini.style.display = "none";
+        return;
+      }
+      if (res.closedCount > 0) {
+        tvChip.className = "tv-chip live mono";
+        tvChip.textContent = `● Vest (${res.closedCount})`;
+        fillsMini.innerHTML = (res.preview || [])
+          .slice(0, 3)
+          .map((t) => {
+            const cls = t.pnl >= 0 ? "pos" : "neg";
+            return (
+              `<div class="fill-row">` +
+              `<span>${t.symbol || "TRADE"}${t.side ? " · " + t.side : ""}</span>` +
+              `<span class="${cls}">${fmtUsd(t.pnl)}</span>` +
+              `</div>`
+            );
+          })
+          .join("");
+        fillsMini.style.display = "flex";
+      } else {
+        tvChip.className = "tv-chip mono";
+        tvChip.textContent = "○ Vest History (0)";
+        fillsMini.style.display = "none";
+      }
+      return;
+    }
+
+    if (syncTitle) syncTitle.textContent = "TRADINGVIEW SYNC";
     if (!tab || !tab.id || !tab.url || !tab.url.includes("tradingview.com")) {
       tvChip.className = "tv-chip mono";
-      tvChip.textContent = "○ Open TradingView";
+      tvChip.textContent = "○ Open TV or Vest";
       fillsMini.style.display = "none";
       return;
     }
@@ -297,7 +342,7 @@ async function inspectActiveTradingViewTab() {
             legKeys,
           });
           setFoot("✓ Unpaired leg dismissed.", "ok");
-          await inspectActiveTradingViewTab();
+          await inspectActiveTab();
         });
       }
     } else if (res.openLegs > 0) {
@@ -326,7 +371,7 @@ async function inspectActiveTradingViewTab() {
               legKeys,
             });
             setFoot("✓ Leg ignored.", "ok");
-            await inspectActiveTradingViewTab();
+            await inspectActiveTab();
           });
         }
       } else {
@@ -364,10 +409,10 @@ async function runManualTvSync(silentError) {
       ? `✓ ${when} · +${ins} new trade${ins === 1 ? "" : "s"} synced`
       : `✓ ${when} · Up to date (${skip} synced)`;
     setFoot(msg, "ok");
-    await inspectActiveTradingViewTab();
+    await inspectActiveTab();
     return res;
   } catch {
-    if (!silentError) setFoot("Reload TradingView tab once to connect.", "warn");
+    if (!silentError) setFoot("Reload TradingView or Vest tab once to connect.", "warn");
     return null;
   }
 }
@@ -389,14 +434,28 @@ async function connectAndLoad(saveKey) {
       setFoot(res?.error || "Connection failed.", "err");
       return;
     }
-    const stored = await chrome.storage.local.get(["tvAccountId"]);
+    const stored = await chrome.storage.local.get(["tvAccountId", "vestAccountId"]);
     const accounts = res.accounts || [];
-    const defaultTv =
-      stored.tvAccountId ||
-      (accounts.find((a) => a.platform !== "vest_markets") || accounts[0] || {}).id ||
-      "";
+    const tvAccounts = accounts.filter((a) => a.platform !== "vest_markets");
+    const vestAccounts = accounts.filter((a) => a.platform !== "tradovate");
 
-    populateSelect(accounts, defaultTv);
+    const hasStoredTv = stored.tvAccountId !== undefined;
+    const validStoredTv =
+      stored.tvAccountId && tvAccounts.some((a) => a.id === stored.tvAccountId)
+        ? stored.tvAccountId
+        : "";
+    const defaultTv = hasStoredTv
+      ? validStoredTv
+      : (tvAccounts[0] || {}).id || "";
+
+    // Vest auto-sync is explicit opt-in (defaults to Off) so opening Vest to export CSV never auto-writes unexpectedly
+    const defaultVest =
+      stored.vestAccountId && vestAccounts.some((a) => a.id === stored.vestAccountId)
+        ? stored.vestAccountId
+        : "";
+
+    populateAccountSelect(tvSelect, tvAccounts, defaultTv, "Off (don't sync)");
+    populateAccountSelect(vestSelect, vestAccounts, defaultVest, "Off (CSV / MCP only)");
     handleBadge.textContent = "@" + (res.handle || "linked");
     isLinked = true;
     keyDrawer.style.display = "none";
@@ -405,10 +464,14 @@ async function connectAndLoad(saveKey) {
       await chrome.storage.local.set({
         syncKey: key,
         tvAccountId: tvSelect.value,
+        vestAccountId: vestSelect.value,
       });
+    } else if (stored.vestAccountId && !defaultVest) {
+      await chrome.storage.local.set({ vestAccountId: "" });
     }
     setFoot(`Connected · ${accounts.length} account${accounts.length === 1 ? "" : "s"}`, "ok");
     await loadActiveSession();
+    await inspectActiveTab();
   } catch (e) {
     setFoot(e?.message || "Connection error.", "err");
   } finally {
@@ -425,6 +488,11 @@ btnConnect.addEventListener("click", () => connectAndLoad(true));
 
 tvSelect.addEventListener("change", () => {
   chrome.storage.local.set({ tvAccountId: tvSelect.value });
+});
+
+vestSelect.addEventListener("change", () => {
+  chrome.storage.local.set({ vestAccountId: vestSelect.value });
+  inspectActiveTab();
 });
 
 btnAutoSync.addEventListener("click", async () => {
@@ -449,6 +517,7 @@ async function init() {
   const data = await chrome.storage.local.get([
     "syncKey",
     "tvAccountId",
+    "vestAccountId",
     "autoSync",
     "lastSync",
   ]);
@@ -466,7 +535,7 @@ async function init() {
     setFoot(`✓ ${when} · +${ls.inserted} new, ${ls.skipped} dupes`, "ok");
   }
 
-  await inspectActiveTradingViewTab();
+  await inspectActiveTab();
 }
 
 init();

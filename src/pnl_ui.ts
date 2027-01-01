@@ -531,9 +531,14 @@ function getSelectedAccounts() {
   return ACCOUNTS;
 }
 
-function getActiveStageInfo() {
+function getActiveStageInfo(ymPrefix) {
   const accts = getSelectedAccounts();
-  const summary = {
+  const allSummary = {
+    eval: { pnl: 0, days: 0, trades: 0 },
+    funded: { pnl: 0, days: 0, trades: 0 },
+    live: { pnl: 0, days: 0, trades: 0 }
+  };
+  const monthSummary = {
     eval: { pnl: 0, days: 0, trades: 0 },
     funded: { pnl: 0, days: 0, trades: 0 },
     live: { pnl: 0, days: 0, trades: 0 }
@@ -546,9 +551,9 @@ function getActiveStageInfo() {
       PUB_STAGES.forEach((st) => {
         const s = acct.stageSummary[st];
         if (!s) return;
-        summary[st].pnl = Math.round((summary[st].pnl + Number(s.pnl || 0)) * 100) / 100;
-        summary[st].days += Number(s.days || 0);
-        summary[st].trades += Number(s.trades || 0);
+        allSummary[st].pnl = Math.round((allSummary[st].pnl + Number(s.pnl || 0)) * 100) / 100;
+        allSummary[st].days += Number(s.days || 0);
+        allSummary[st].trades += Number(s.trades || 0);
       });
     } else {
       Object.values(acct.days || {}).forEach((d) => {
@@ -556,17 +561,46 @@ function getActiveStageInfo() {
         const seenDay = {};
         fills.forEach((f) => {
           const st = (f.stage === "eval" || f.stage === "funded" || f.stage === "live") ? f.stage : as;
-          summary[st].pnl = Math.round((summary[st].pnl + Number(f.pnl || 0)) * 100) / 100;
-          summary[st].trades += 1;
+          allSummary[st].pnl = Math.round((allSummary[st].pnl + Number(f.pnl || 0)) * 100) / 100;
+          allSummary[st].trades += 1;
           seenDay[st] = true;
         });
-        Object.keys(seenDay).forEach((st) => { summary[st].days += 1; });
+        Object.keys(seenDay).forEach((st) => { allSummary[st].days += 1; });
+      });
+    }
+    if (ymPrefix) {
+      Object.entries(acct.days || {}).forEach(([ds, d]) => {
+        if (!ds.startsWith(ymPrefix)) return;
+        const fills = Array.isArray(d.fills) ? d.fills : [];
+        if (fills.length) {
+          const seenDay = {};
+          fills.forEach((f) => {
+            const st = (f.stage === "eval" || f.stage === "funded" || f.stage === "live") ? f.stage : as;
+            monthSummary[st].pnl = Math.round((monthSummary[st].pnl + Number(f.pnl || 0)) * 100) / 100;
+            monthSummary[st].trades += 1;
+            seenDay[st] = true;
+          });
+          Object.keys(seenDay).forEach((st) => { monthSummary[st].days += 1; });
+        } else if (d.stagePnl) {
+          PUB_STAGES.forEach((st) => {
+            if (d.stagePnl[st] !== undefined && d.stagePnl[st] !== null) {
+              monthSummary[st].pnl = Math.round((monthSummary[st].pnl + Number(d.stagePnl[st])) * 100) / 100;
+              monthSummary[st].days += 1;
+              monthSummary[st].trades += Number(d.trades || 0);
+            }
+          });
+        } else {
+          monthSummary[as].pnl = Math.round((monthSummary[as].pnl + Number(d.pnl || 0)) * 100) / 100;
+          monthSummary[as].days += 1;
+          monthSummary[as].trades += Number(d.trades || 0);
+        }
       });
     }
   });
-  const visible = PUB_STAGES.filter((st) => summary[st].trades > 0 || summary[st].days > 0 || accts.some((a) => a.stage === st));
+  const summary = ymPrefix ? monthSummary : allSummary;
+  const visible = PUB_STAGES.filter((st) => allSummary[st].trades > 0 || allSummary[st].days > 0 || accts.some((a) => a.stage === st));
   const totalPnl = Math.round((summary.eval.pnl + summary.funded.pnl + summary.live.pnl) * 100) / 100;
-  return { summary, visible, totalPnl, highestAcctStage };
+  return { summary, allSummary, visible, totalPnl, highestAcctStage };
 }
 
 function selectStage(st) {
@@ -795,14 +829,14 @@ function render() {
     return;
   }
 
-  const stageInfo = getActiveStageInfo();
+  const ymPrefix = viewYear + "-" + pad2(viewMonth + 1) + "-";
+  const stageInfo = getActiveStageInfo(ymPrefix);
   if (activeStage !== "all" && !stageInfo.visible.includes(activeStage)) {
     activeStage = "all";
   }
   const showStageStrip = stageInfo.visible.length >= 2;
 
   const days = getActiveDaysMap();
-  const ymPrefix = viewYear + "-" + pad2(viewMonth + 1) + "-";
   const monthNames = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 
   let monthNet = 0;
@@ -1018,7 +1052,8 @@ function render() {
     stageInfo.visible.forEach((st) => {
       const m = PUB_STAGE_META[st];
       const s = stageInfo.summary[st];
-      const isGraduated = (STAGE_ORDER[stageInfo.highestAcctStage] || 0) > (STAGE_ORDER[st] || 0) && s.pnl > 0;
+      const allS = stageInfo.allSummary ? stageInfo.allSummary[st] : s;
+      const isGraduated = (STAGE_ORDER[stageInfo.highestAcctStage] || 0) > (STAGE_ORDER[st] || 0) && allS.pnl > 0;
       const isOn = activeStage === st;
       tabs.push(
         '<button type="button" role="tab" aria-selected="' + (isOn ? "true" : "false") + '" class="stage-tab' + (isOn ? " on" : "") + '" onclick="selectStage(\\'' + st + '\\')">'

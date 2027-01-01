@@ -32,8 +32,37 @@
     if (!raw) return false;
     const s = raw.trim();
     if (s.length < 2 || s.length > 24) return false;
-    if (/^(long|short|buy|sell|open|closed|filled|market|limit)$/i.test(s)) return false;
+    if (/^(long|short|buy|sell|open|closed|filled|market|limit|on|off|cross|isolated|\d+x)$/i.test(s)) return false;
     return /^[A-Z0-9._:/-]{2,24}$/i.test(s) && /[A-Z]/i.test(s);
+  }
+
+  function cleanMarketToken(raw) {
+    if (!raw) return "";
+    const s = raw.replace(/\s+/g, " ").trim();
+    if (!s) return "";
+    // Handle Vest Market cells where child spans concatenate without whitespace (e.g. "BTC-PERPOn Short 25x")
+    const perpMatch = s.match(/^([A-Z0-9]+(?:-[A-Z0-9]+)*-PERP)(?=$|[\sA-Z])/i);
+    if (perpMatch) return perpMatch[1].toUpperCase();
+    const firstToken = s.split(/\s+/)[0] || "";
+    if (looksLikeMarket(firstToken)) return firstToken.toUpperCase();
+    return "";
+  }
+
+  function extractMarketSymbol(cell) {
+    if (!cell) return "";
+    try {
+      const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+      let node;
+      while ((node = walker.nextNode())) {
+        const text = (node.nodeValue || "").trim();
+        if (!text) continue;
+        const tok = cleanMarketToken(text);
+        if (tok) return tok;
+      }
+    } catch {
+      // fall through to cleanText
+    }
+    return cleanMarketToken(cleanText(cell));
   }
 
   function extractFromTable(table) {
@@ -97,8 +126,16 @@
       }
       if (pnl === null || pnl === 0) continue;
 
-      let symbol = symIdx >= 0 ? vals[symIdx] : "";
-      if (!symbol) symbol = vals.find((v) => looksLikeMarket(v)) || "";
+      let symbol = symIdx >= 0 ? extractMarketSymbol(cells[symIdx]) : "";
+      if (!symbol) {
+        for (let i = 0; i < cells.length; i++) {
+          const candidate = extractMarketSymbol(cells[i]);
+          if (candidate) {
+            symbol = candidate;
+            break;
+          }
+        }
+      }
 
       let closedAt = timeIdx >= 0 ? vals[timeIdx] : "";
       if (!closedAt) closedAt = vals.find((v) => looksLikeTimestamp(v)) || "";
@@ -107,7 +144,11 @@
 
       const fee = feeIdx >= 0 ? parsePnlText(vals[feeIdx]) : undefined;
       const qty = qtyIdx >= 0 ? vals[qtyIdx] : undefined;
-      const side = sideIdx >= 0 ? vals[sideIdx] : undefined;
+      let side = sideIdx >= 0 ? vals[sideIdx] : undefined;
+      if (!side && symIdx >= 0) {
+        const sideMatch = vals[symIdx].match(/\b(long|short)\b/i);
+        if (sideMatch) side = sideMatch[1];
+      }
 
       out.push({
         symbol: symbol.slice(0, 24),
@@ -217,6 +258,15 @@
   });
 
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+    if (msg && msg.type === "WOT_GET_VEST_STATUS") {
+      const fills = scanVestMarkets();
+      sendResponse({
+        ok: true,
+        closedCount: fills.length,
+        preview: fills.slice(0, 3),
+      });
+      return true;
+    }
     if (msg && msg.type === "WOT_MANUAL_SCAN") {
       const fills = scanVestMarkets();
       if (!fills.length) {

@@ -211,6 +211,19 @@
       color: var(--ink);
       outline: none;
     }
+    .acct-select:focus-visible, .key-in:focus-visible, .btn:focus-visible, .pill:focus-visible, .icon-btn:focus-visible {
+      outline: 2px solid var(--ink);
+      outline-offset: 2px;
+    }
+    .field-lbl {
+      display: block;
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin: 0 0 3px;
+    }
     .acct-select { margin-bottom: 7px; }
     .fills-mini {
       display: flex;
@@ -333,13 +346,16 @@
   <!-- Session Card -->
   <div id="sessionCard" class="card"></div>
 
-  <!-- TradingView Sync Card -->
+  <!-- Sync Card -->
   <div class="sync-card">
     <div class="sync-head">
-      <span class="sec-lbl mono">TRADINGVIEW SYNC</span>
+      <span id="syncTitle" class="sec-lbl mono">TRADE SYNC</span>
       <span id="tvChip" class="tv-chip mono">○ Checking…</span>
     </div>
-    <select id="tvAccountSelect" class="acct-select"></select>
+    <label class="field-lbl mono" for="tvAccountSelect">TradingView account</label>
+    <select id="tvAccountSelect" class="acct-select" aria-label="TradingView target account"></select>
+    <label class="field-lbl mono" for="vestAccountSelect">Vest Markets account</label>
+    <select id="vestAccountSelect" class="acct-select" aria-label="Vest Markets target account"></select>
     <div id="fillsMini" class="fills-mini mono" style="display:none;"></div>
     <div class="sync-actions">
       <button id="btnAutoSync" class="pill on mono" type="button">Auto: ON</button>

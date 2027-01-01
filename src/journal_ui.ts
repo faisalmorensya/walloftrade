@@ -1816,22 +1816,55 @@ function render(pinEnd = true) {
     }
   }
 
-  // 3. Timeseries Stage Journey & Consistency Hero (Eval → Funded → Live + ALL COMBINED)
+  // 3. Timeseries Stage Journey & Consistency Hero (Eval → Funded → Live + ALL COMBINED, scoped to viewed month)
   const ymPrefix = viewYear + "-" + pad2(viewMonth + 1) + "-";
   const monthNames = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+  const shortMonths = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
   document.getElementById("monthLabel").textContent = monthNames[viewMonth] + " " + viewYear;
+  const todayParts = TODAY_STR.split("-").map(Number);
+  const isCurrentMonth = viewYear === todayParts[0] && viewMonth === (todayParts[1] - 1);
 
   const computeStageMetrics = (acct, st) => {
     const baseGoal = Math.max(1, Number((acct.stageGoals && acct.stageGoals[st]) || 1));
-    const total = Number((acct.stageTotals && acct.stageTotals[st]) || 0);
+    const allTimeTotal = Number((acct.stageTotals && acct.stageTotals[st]) || 0);
     const rawCons = acct.stageConsistency ? acct.stageConsistency[st] : null;
     const consPct = (rawCons && rawCons > 0 && rawCons < 100) ? Number(rawCons) : null;
     const rawMaxDd = acct.stageMaxDrawdown ? acct.stageMaxDrawdown[st] : null;
     const maxDd = (rawMaxDd && Number(rawMaxDd) > 0) ? Number(rawMaxDd) : null;
-    const bestDay = Math.max(0, Number((acct.stageBestDay && acct.stageBestDay[st]) || 0));
     const todayEntry = acct.days && acct.days[TODAY_STR];
     const todayPnl = (todayEntry && todayEntry.stagePnl && todayEntry.stagePnl[st] !== null && todayEntry.stagePnl[st] !== undefined)
       ? Number(todayEntry.stagePnl[st]) : 0;
+
+    let total = 0;
+    let bestDay = 0;
+    let monthDays = 0;
+    let started = false;
+    let allTimeStarted = allTimeTotal !== 0;
+    let runPnl = 0, peakPnl = 0;
+
+    if (acct.days) {
+      Object.keys(acct.days).sort().forEach((ds) => {
+        const e = acct.days[ds];
+        if (!e) return;
+        const hasStPnl = e.stagePnl && e.stagePnl[st] !== null && e.stagePnl[st] !== undefined;
+        const hasStSess = (e.sessions || []).some((s) => normStage(s.stage) === st);
+        if (hasStPnl || hasStSess) allTimeStarted = true;
+        if (!ds.startsWith(ymPrefix)) return;
+        if (hasStSess) started = true;
+        if (hasStPnl) {
+          const val = Number(e.stagePnl[st]);
+          started = true;
+          monthDays++;
+          total = Math.round((total + val) * 100) / 100;
+          if (val > bestDay) bestDay = val;
+          if (maxDd) {
+            runPnl = Math.round((runPnl + val) * 100) / 100;
+            if (runPnl > peakPnl) peakPnl = runPnl;
+          }
+        }
+      });
+    }
+
     let effectiveGoal = baseGoal;
     let dayCap = null;
     let goalExpanded = false;
@@ -1845,30 +1878,13 @@ function render(pinEnd = true) {
         dayCap = baseCap;
       }
     }
-    let runPnl = 0, peakPnl = 0;
-    if (maxDd && acct.days) {
-      Object.keys(acct.days).sort().forEach((ds) => {
-        const e = acct.days[ds];
-        if (e && e.stagePnl && e.stagePnl[st] !== null && e.stagePnl[st] !== undefined) {
-          runPnl += Number(e.stagePnl[st]);
-          if (runPnl > peakPnl) peakPnl = runPnl;
-        }
-      });
-    }
     const usedDd = maxDd ? Math.max(0, peakPnl - total) : 0;
     const ddLeft = maxDd ? Math.max(0, maxDd - usedDd) : null;
     const remaining = Math.max(0, effectiveGoal - total);
     const curRatio = total > 0 ? Math.round((bestDay / total) * 100) : 0;
-    let started = total !== 0;
-    if (!started && acct.days) {
-      for (const entry of Object.values(acct.days)) {
-        if (entry.stagePnl && entry.stagePnl[st] !== null && entry.stagePnl[st] !== undefined) { started = true; break; }
-        if ((entry.sessions || []).some((s) => normStage(s.stage) === st)) { started = true; break; }
-      }
-    }
     const pct = Math.round((total / effectiveGoal) * 100);
     const done = started && total >= effectiveGoal;
-    return { baseGoal, effectiveGoal, total, consPct, maxDd, ddLeft, bestDay, todayPnl, dayCap, goalExpanded, remaining, curRatio, started, pct, done };
+    return { baseGoal, effectiveGoal, total, allTimeTotal, consPct, maxDd, ddLeft, bestDay, monthDays, todayPnl, dayCap, goalExpanded, remaining, curRatio, started, allTimeStarted, pct, done };
   };
 
   const stageMap = {
@@ -1881,18 +1897,18 @@ function render(pinEnd = true) {
   const stLive = stageMap.live;
   const isAll = activeStage === "all";
   const acctStageNorm = normStage(a.stage);
-  const curAcctStage = stLive.started || acctStageNorm === "live" ? "live" : stFund.started || acctStageNorm === "funded" ? "funded" : acctStageNorm;
-  const evalGraduated = (acctStageNorm === "funded" || acctStageNorm === "live") && stEval.started && stEval.total >= 0;
-  const fundGraduated = acctStageNorm === "live" && stFund.started && stFund.total >= 0;
+  const curAcctStage = stLive.allTimeStarted || acctStageNorm === "live" ? "live" : stFund.allTimeStarted || acctStageNorm === "funded" ? "funded" : acctStageNorm;
+  const evalGraduated = (acctStageNorm === "funded" || acctStageNorm === "live") && stEval.allTimeStarted && stEval.allTimeTotal >= 0;
+  const fundGraduated = acctStageNorm === "live" && stFund.allTimeStarted && stFund.allTimeTotal >= 0;
   const combinedTotal = Math.round((stEval.total + stFund.total + stLive.total) * 100) / 100;
 
   let railPct = 0;
   if (stLive.started || acctStageNorm === "live") railPct = 100;
-  else if (stEval.done || acctStageNorm === "funded" || stFund.started) railPct = 50 + Math.min(50, Math.max(0, stFund.pct) * 0.5);
+  else if (stEval.done || evalGraduated || acctStageNorm === "funded" || stFund.started) railPct = 50 + Math.min(50, Math.max(0, stFund.pct) * 0.5);
   else railPct = Math.min(50, Math.max(0, stEval.pct) * 0.5);
   const railColor = (stLive.started || acctStageNorm === "live") ? "#0a0a0b" : (stFund.started || acctStageNorm === "funded") ? "#10b981" : "#3b82f6";
 
-  const hasOtherStagePnl = STAGES.some((st) => st !== activeStage && stageMap[st].started && stageMap[st].total !== 0);
+  const hasOtherStagePnl = STAGES.some((st) => st !== activeStage && (stageMap[st].started || stageMap[st].allTimeStarted) && (stageMap[st].total !== 0 || stageMap[st].allTimeTotal !== 0));
   const foldEl = document.getElementById("stageFold");
   if (foldEl && !stageFoldUserToggled && hasOtherStagePnl) {
     foldEl.open = true;
@@ -1902,7 +1918,7 @@ function render(pinEnd = true) {
     const fParts = [];
     STAGES.forEach((st) => {
       const m = stageMap[st];
-      if (m.started || st === acctStageNorm) {
+      if (m.started || m.allTimeStarted || st === acctStageNorm) {
         const col = m.total > 0 ? "#047857" : m.total < 0 ? "#dc2626" : "var(--muted)";
         fParts.push('<span>' + STAGE_META[st].lb + ' <strong style="color:' + col + ';">' + (m.started ? fmtCompact(m.total) : '$0') + '</strong></span>');
       }
@@ -1913,14 +1929,14 @@ function render(pinEnd = true) {
   const allBtn = document.getElementById("btnAllStages");
   if (allBtn) {
     allBtn.className = "pipe-all-btn mono" + (isAll ? " on" : "");
-    allBtn.textContent = (stEval.started || stFund.started || stLive.started) ? ("All · " + fmtCompact(combinedTotal)) : "All stages";
+    allBtn.textContent = (stEval.started || stFund.started || stLive.started) ? ("All · " + fmtCompact(combinedTotal)) : "All · $0";
   }
 
   const pipeNodesHtml = STAGES.map((st, i) => {
     const m = stageMap[st];
     const isSel = activeStage === st;
     const isDone = m.done || (st === "eval" && evalGraduated) || (st === "funded" && fundGraduated);
-    const isActiveSt = m.started || st === acctStageNorm;
+    const isActiveSt = m.started || m.allTimeStarted || st === acctStageNorm;
     const cls = "pipe-node"
       + (isDone ? " done" : isActiveSt ? (" active-" + st) : "")
       + (isSel ? " selected" : (isAll && m.started) ? " all-hi" : "");
@@ -1940,7 +1956,7 @@ function render(pinEnd = true) {
     + '<div class="pipe-track-fill" style="width:' + (railPct * 0.6666).toFixed(1) + '%;background:' + railColor + ';"></div>'
     + pipeNodesHtml;
 
-  const sortedDates = Object.keys(a.days || {}).sort();
+  const sortedDates = Object.keys(a.days || {}).filter((ds) => ds.startsWith(ymPrefix)).sort();
   const series = [];
   sortedDates.forEach((ds) => {
     const entry = a.days[ds];
@@ -1956,12 +1972,15 @@ function render(pinEnd = true) {
     }
   });
 
-  let winDays = 0, lossDays = 0, breachDays = 0;
+  let winDays = 0, lossDays = 0, breachDays = 0, monthTradedDays = 0;
+  let monthBestVal = null;
   Object.entries(a.days || {}).forEach(([ds, entry]) => {
     if (!ds.startsWith(ymPrefix)) return;
     const sp = isAll ? entry.pnl : (entry.stagePnl ? entry.stagePnl[activeStage] : null);
     if (sp !== null && sp !== undefined) {
+      monthTradedDays++;
       if (sp > 0) winDays++; else if (sp < 0) lossDays++;
+      if (monthBestVal === null || sp > monthBestVal) monthBestVal = sp;
     }
     const stBreaches = isAll ? (entry.breaches || []) : (entry.breaches || []).filter((b) => normStage(b.stage) === activeStage);
     if (stBreaches.length) breachDays++;
@@ -1970,9 +1989,9 @@ function render(pinEnd = true) {
   const mStats = getMonthTradingStats(viewYear, viewMonth, is7d);
   const focusSt = isAll ? curAcctStage : activeStage;
   const focusM = stageMap[focusSt];
-  const totalPnl = isAll ? (stEval.total + stFund.total + stLive.total) : focusM.total;
+  const totalPnl = isAll ? combinedTotal : focusM.total;
   const activeGoal = isAll
-    ? (((stEval.started ? stEval.effectiveGoal : 0) + (stFund.started ? stFund.effectiveGoal : 0) + (stLive.started ? stLive.effectiveGoal : 0)) || stEval.effectiveGoal)
+    ? (((stEval.started ? stEval.effectiveGoal : 0) + (stFund.started ? stFund.effectiveGoal : 0) + (stLive.started ? stLive.effectiveGoal : 0)) || stageMap[curAcctStage].effectiveGoal)
     : focusM.effectiveGoal;
   const pct = Math.round((totalPnl / Math.max(1, activeGoal)) * 100);
   const expectedPct = mStats.total > 0 ? Math.round((mStats.elapsed / mStats.total) * 100) : 0;
@@ -2062,7 +2081,7 @@ function render(pinEnd = true) {
   }
 
   document.getElementById("tsLeft").textContent = isAll
-    ? (plural(series.length, "trading day", "trading days"))
+    ? (plural(monthTradedDays, "trading day", "trading days"))
     : (remainingAmt > 0 ? (fmtUsd(remainingAmt) + " left") : "Target hit");
   if (isAll) {
     const rParts = [];
@@ -2071,12 +2090,15 @@ function render(pinEnd = true) {
     if (stLive.started) rParts.push("Live " + fmtCompact(stLive.total));
     document.getElementById("tsRight").textContent = rParts.join(" · ") || "No activity";
   } else {
-    document.getElementById("tsRight").textContent = focusM.dayCap
+    document.getElementById("tsRight").textContent = !isCurrentMonth
+      ? plural(focusM.monthDays, "trading day", "trading days")
+      : focusM.dayCap
       ? (Math.ceil(focusM.remaining / Math.max(1, focusM.dayCap)) + "d min @ " + fmtUsd(focusM.dayCap) + " cap")
       : (mStats.remaining + "d left");
   }
 
-  // Compact 2-column Today & Drawdown stat strip
+  // Compact 2-column Today (or Month Best for past/future months) & Drawdown stat strip
+  const wr = (winDays + lossDays) > 0 ? Math.round((winDays / (winDays + lossDays)) * 100) : 0;
   const todayBox = document.getElementById("todayTargetBox");
   const hasDd = focusM.maxDd !== null;
   todayBox.className = hasDd ? "today-box" : "today-box single";
@@ -2093,7 +2115,22 @@ function render(pinEnd = true) {
       })()
     : "";
 
-  if (focusM.consPct && focusM.dayCap !== null) {
+  if (!isCurrentMonth) {
+    const mName = shortMonths[viewMonth] || "";
+    const bestCol = monthBestVal !== null && monthBestVal > 0 ? "#047857" : monthBestVal !== null && monthBestVal < 0 ? "#b91c1c" : "var(--ink)";
+    const bestTxt = monthBestVal === null ? "—" : fmtSigned(monthBestVal);
+    const subTxt = monthTradedDays === 0
+      ? ("No trades in " + mName)
+      : (focusM.consPct && !isAll && focusM.total > 0)
+      ? (focusM.curRatio + "%/" + focusM.consPct + "% rule · " + plural(monthTradedDays, "day", "days"))
+      : (plural(monthTradedDays, "day", "days") + " · " + wr + "% WR (" + winDays + "W/" + lossDays + "L)");
+    todayBox.innerHTML = ''
+      + '<div class="tb-cell">'
+      + '<div class="tb-top"><span class="stat-k">' + mName + ' Best</span><span class="stat-v num" style="color:' + bestCol + ';">' + bestTxt + '</span></div>'
+      + '<div class="stat-s num">' + subTxt + '</div>'
+      + '</div>'
+      + ddColHtml;
+  } else if (focusM.consPct && focusM.dayCap !== null) {
     const todayBooked = Math.max(0, focusM.todayPnl);
     const todayCapLeft = Math.max(0, focusM.dayCap - todayBooked);
     const todayNeed = fRem <= 0 ? 0 : Math.min(fRem, todayCapLeft);
@@ -2136,7 +2173,6 @@ function render(pinEnd = true) {
   }
 
   // 4. Calendar (supports ALL COMBINED with stage pip dots + single-stage filtering)
-  const wr = (winDays + lossDays) > 0 ? Math.round((winDays / (winDays + lossDays)) * 100) : 0;
   document.getElementById("calStats").innerHTML = '<strong style="color:var(--ink);">' + (isAll ? 'ALL STAGES' : STAGE_META[activeStage].lb.toUpperCase()) + '</strong> · ' + wr + '% · ' + winDays + 'W/' + lossDays + 'L'
     + (breachDays ? ' · <strong style="color:#d97706;">' + breachDays + '!</strong>' : '');
 

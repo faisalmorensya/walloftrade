@@ -1414,7 +1414,20 @@ export async function importJournalCsv(
 
   const settings = await getJournalSettings(env, traderId);
   const isTradovate = headers.includes("boughttimestamp") || headers.includes("soldtimestamp") || headers.includes("buyfillid");
-  const isVest = headers.includes("realizedpnl") || headers.includes("market") || acct.platform === "vest_markets";
+  const isVestHeaders = !isTradovate && (headers.includes("realizedpnl") || headers.includes("market"));
+  if (isVestHeaders && acct.platform === "tradovate") {
+    return {
+      ok: false,
+      error: "This looks like a Vest Markets CSV, but the selected account is Tradovate. Switch to a Vest Markets account first.",
+    };
+  }
+  if (isTradovate && acct.platform === "vest_markets") {
+    return {
+      ok: false,
+      error: "This looks like a Tradovate CSV, but the selected account is Vest Markets. Switch to a Tradovate account first.",
+    };
+  }
+  const isVest = isVestHeaders || acct.platform === "vest_markets";
   const source = isTradovate ? "tradovate" : isVest ? "vest_markets" : "generic";
 
   const pnlCol = findCol(["pnl", "realizedpnl", "netpnl", "profit", "profitloss", "closedpnl"]);
@@ -2101,6 +2114,19 @@ export async function ingestExtensionFills(
       : cleanSource === "vest"
       ? "vest_markets"
       : cleanSource || (acct.platform === "vest_markets" ? "vest_markets" : "mcp");
+
+  if (source === "vest_markets" && acct.platform === "tradovate") {
+    return {
+      ok: false,
+      error: "Vest Markets fills cannot be logged to a Tradovate account. Select a Vest Markets account instead.",
+    };
+  }
+  if ((source === "tradingview" || source === "tradovate") && acct.platform === "vest_markets") {
+    return {
+      ok: false,
+      error: "TradingView/Tradovate fills cannot be logged to a Vest Markets account. Select a Tradovate account instead.",
+    };
+  }
 
   const fills = Array.isArray(payload.fills) ? payload.fills.slice(0, 200) : [];
   if (!fills.length) return { ok: false, error: "No fills provided." };
