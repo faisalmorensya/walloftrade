@@ -109,10 +109,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .sess-name{font-size:11.5px;font-weight:700;color:var(--ink);white-space:nowrap}
 .sess-meta-sep{color:var(--line-strong);font-size:10.5px;flex-shrink:0}
 .sess-local{font-size:10.5px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.sess-dot{width:6px;height:6px;border-radius:50%;background:var(--faint);flex-shrink:0}
-.sess-card.s-asia .sess-dot{background:#6366f1}
-.sess-card.s-london .sess-dot{background:#d97706}
-.sess-card.s-ny .sess-dot{background:#2563eb}
 .sess-right{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:var(--muted);flex-shrink:0;white-space:nowrap}
 .sess-live-pill{display:inline-flex;align-items:center;gap:5px;padding:2px 7px;border-radius:999px;background:#fff;border:1px solid var(--gb);color:var(--g);font-size:10.5px;font-weight:700;white-space:nowrap}
 @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.85)}}
@@ -121,31 +117,19 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .sess-segs{display:flex;gap:3px;width:100%;height:5px}
 .sess-seg{position:relative;height:100%;border-radius:3px;background:#e9e9e5;overflow:hidden;min-width:0}
 .sess-seg.past{background:#dfdfd9}
-.sess-seg.cur{background:#e9e9e5}
-.sess-seg.cur.z-asia{background:#e0e7ff}
-.sess-seg.cur.z-london{background:#fef3c7}
-.sess-seg.cur.z-ny{background:#dbeafe}
+.sess-seg.cur{background:#e5e5e0}
 .sess-card.live .sess-seg.cur{background:#d1fae5}
 .sess-seg.brk{background:repeating-linear-gradient(-45deg,#ecece8,#ecece8 3px,#dfdfd9 3px,#dfdfd9 6px)}
-.sess-seg-fill{position:absolute;top:0;left:0;bottom:0;border-radius:3px;background:#c8c8c2;transition:width .3s ease}
-.sess-seg.cur.z-asia .sess-seg-fill{background:#818cf8}
-.sess-seg.cur.z-london .sess-seg-fill{background:#f59e0b}
-.sess-seg.cur.z-ny .sess-seg-fill{background:#60a5fa}
+.sess-seg-fill{position:absolute;top:0;left:0;bottom:0;border-radius:3px;background:#a3a39d;transition:width .3s ease}
 .sess-card.live .sess-seg.cur .sess-seg-fill{background:#34d399}
 .sess-now-tick{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink);border-radius:2px;z-index:4;pointer-events:none;transform:translateX(-50%)}
-.sess-card.s-asia .sess-now-tick{background:#4f46e5}
-.sess-card.s-london .sess-now-tick{background:#b45309}
-.sess-card.s-ny .sess-now-tick{background:#2563eb}
 .sess-card.live .sess-now-tick{background:#047857}
 .sess-seg-labels{display:flex;gap:3px;width:100%;margin-top:6px}
 .sess-seg-lbl{display:flex;align-items:baseline;justify-content:flex-start;gap:3px;min-width:0;font-size:10.5px;color:var(--faint);line-height:1.2}
 .sess-seg-lbl .sn{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sess-seg-lbl .st{font-size:10px;color:var(--faint);white-space:nowrap;opacity:.7}
 .sess-seg-lbl.active{color:var(--ink)}
-.sess-seg-lbl.active .sn{font-weight:700}
-.sess-card.s-asia .sess-seg-lbl.active .sn{color:#4338ca}
-.sess-card.s-london .sess-seg-lbl.active .sn{color:var(--a)}
-.sess-card.s-ny .sess-seg-lbl.active .sn{color:#1d4ed8}
+.sess-seg-lbl.active .sn{font-weight:700;color:var(--ink)}
 .sess-seg-lbl.active .st{color:var(--muted);opacity:1}
 
 /* Public Sibling Accounts Modal List */
@@ -299,7 +283,7 @@ export function renderPublicPnlHtml(
     ? `<span class="acct-sub">${esc(acctName)}</span>`
     : "";
   const sm = stageMeta(data.stageBadge);
-  const stageBadgeHtml = sm ? `<span class="stage-inline"><span class="stage-dot" style="background:${sm.dot};" aria-hidden="true"></span>${esc(sm.label)}</span>` : "";
+  const stageBadgeHtml = sm ? `<span class="stage-inline">${esc(sm.label)}</span>` : "";
 
   const isRr = data.displayUnit === "rr";
   const showDiscipline = Boolean(data.showDiscipline);
@@ -362,9 +346,6 @@ export function renderPublicPnlHtml(
     <nav class="pub-acct-list" aria-label="Public accounts">${siblings
       .map((sib) => {
         const sibSm = stageMeta(sib.stageBadge);
-        const dotHtml = sibSm
-          ? `<span class="stage-dot" style="background:${sibSm.dot};" aria-hidden="true"></span>`
-          : "";
         const stageTag = sibSm
           ? `<span class="tag ${sibSm.cls}">${esc(sibSm.label)}</span>`
           : "";
@@ -372,7 +353,7 @@ export function renderPublicPnlHtml(
         const curAttr = sib.current ? ` aria-current="page"` : "";
         const chkHtml = sib.current ? `<span class="pub-acct-chk" aria-hidden="true">✓</span>` : "";
         return `<a class="${cls}" href="/pnl/${encodeURIComponent(sib.shareId)}"${curAttr}>
-          <span class="pub-acct-opt-l">${dotHtml}<span class="pub-acct-opt-nm">${esc(sib.title)}</span></span>
+          <span class="pub-acct-opt-l"><span class="pub-acct-opt-nm">${esc(sib.title)}</span></span>
           <span class="pub-acct-opt-r">${stageTag}${chkHtml}</span>
         </a>`;
       })
@@ -1167,7 +1148,6 @@ function buildSessHtml() {
   return '<section class="sess-card s-' + curSessObj.id + (isLive ? ' live' : '') + '" aria-label="24-hour market sessions">'
     + '<div class="sess-head">'
       + '<div class="sess-head-l">'
-        + '<span class="sess-dot" aria-hidden="true"></span>'
         + '<span class="sess-name">' + (curSessObj.short || "Rollover") + '</span>'
         + '<span class="sess-meta-sep" aria-hidden="true">·</span>'
         + '<span class="utc5-clock mono num">' + utc5ClockStr + '</span>'
