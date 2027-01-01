@@ -75,8 +75,9 @@ html{scroll-padding-top:64px}html,body{margin:0;padding:0;background:var(--bg);c
 .mono{font-family:ui-monospace,"SF Mono",Menlo,monospace}.num{font-variant-numeric:tabular-nums;letter-spacing:-.035em}
 .led{width:6px;height:6px;border-radius:50%;display:inline-block;flex-shrink:0}
 .lg{background:var(--g-dot)}.lb{background:var(--b-dot)}.la{background:var(--a-dot)}.lr{background:var(--r-dot)}
-.top{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.94);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:13px 20px;display:flex;align-items:center;justify-content:space-between}
-.brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14.5px;color:var(--ink);text-decoration:none;letter-spacing:-.02em}
+.top{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.94);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:11px 16px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.brand{display:flex;align-items:center;gap:7px;font-weight:700;font-size:13.5px;color:var(--ink);text-decoration:none;letter-spacing:-.025em;min-width:0;flex-shrink:0;white-space:nowrap}
+@media(max-width:400px){.top .gh-star-btn{display:none}}
 .logo-mark{width:20px;height:20px;border-radius:5px;background:url('/favicon.svg?v=2') center/contain no-repeat;display:inline-block;flex-shrink:0}
 .pill{border:1px solid var(--ink);background:var(--ink);color:#fff;font-size:12px;font-weight:600;padding:6px 12px;border-radius:8px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:5px;font-family:inherit;transition:background .12s,border-color .12s,color .12s,box-shadow .12s}
 @media(hover:hover){.pill:hover{background:#333333;border-color:#333333}}
@@ -247,8 +248,8 @@ export function renderLandingHtml(
       ${GITHUB_STAR_BTN}
       ${
         signedInHandle
-          ? `<a class="pill ghost mono" href="/@${esc(signedInHandle)}" style="font-size:11.5px;">@${esc(signedInHandle)}</a><a class="pill" href="/journal">Journal</a>`
-          : `<a class="pill ghost" href="/signin">Sign in</a><a class="pill" href="/start">Start</a>`
+          ? `<a class="pill ghost mono" href="/@${esc(signedInHandle)}" style="font-size:11.5px;max-width:108px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">@${esc(signedInHandle)}</a><a class="pill" href="/journal" style="white-space:nowrap;flex-shrink:0;">Journal</a>`
+          : `<a class="pill ghost" href="/signin" style="white-space:nowrap;flex-shrink:0;">Sign in</a><a class="pill" href="/start" style="white-space:nowrap;flex-shrink:0;">Start</a>`
       }
     </nav>
   </header>
@@ -454,7 +455,7 @@ export function renderVerifyPageHtml(trader: TraderRow): string {
   <header class="top">
     <a class="brand" href="/@${esc(trader.handle)}">← @${esc(trader.handle)}</a>
     <span style="font-size:13px;font-weight:700;">Add Proof</span>
-    <a class="pill ghost" href="/@${esc(trader.handle)}" style="padding:6px 4px;">Cancel</a>
+    <a class="pill ghost" href="/@${esc(trader.handle)}">Cancel</a>
   </header>
   <main class="main" style="padding-bottom:44px;">
     <div class="steps">

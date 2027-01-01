@@ -57,8 +57,11 @@ html{scroll-padding-top:64px}html,body{margin:0;padding:0;background:var(--bg);c
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
 .pulse{animation:pulse 1.6s infinite}
 
-.top{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.94);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:13px 20px;display:flex;align-items:center;justify-content:space-between}
-.brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14.5px;color:var(--ink);text-decoration:none;letter-spacing:-.02em}
+.top{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.94);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:11px 16px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.brand{display:flex;align-items:center;gap:7px;font-weight:700;font-size:13.5px;color:var(--ink);text-decoration:none;letter-spacing:-.025em;min-width:0;flex-shrink:1;white-space:nowrap}
+.brand-word{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.top-actions{display:flex;align-items:center;gap:5px;flex-shrink:0}
+@media(max-width:360px){.top{padding:10px 12px}.brand-word{display:none}}
 .pill{border:1px solid var(--ink);background:var(--ink);color:#fff;font-size:12px;font-weight:600;padding:6px 12px;border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;gap:4px;font-family:inherit;text-decoration:none;transition:background .12s,border-color .12s,color .12s,box-shadow .12s}
 @media(hover:hover){.pill:hover{background:#333333;border-color:#333333}}
 .pill.outline{background:#fff;color:var(--ink);border:1px solid var(--border);box-shadow:0 1px 1px rgba(0,0,0,.03)}
@@ -471,8 +474,8 @@ ${RANK_CSS}
 
 <div class="shell">
   <header class="top">
-    <a class="brand" href="/@${safeHandle}">
-      <svg width="20" height="20" viewBox="0 0 64 64" style="border-radius:6px;flex-shrink:0;">
+    <a class="brand" href="/@${safeHandle}" title="View public wall @${safeHandle}">
+      <svg width="20" height="20" viewBox="0 0 64 64" style="border-radius:6px;flex-shrink:0;" aria-hidden="true">
         <rect width="64" height="64" rx="16" fill="#0a0a0b"/>
         <rect x="12" y="31" width="8" height="8" fill="#ffffff"/>
         <rect x="20" y="39" width="8" height="8" fill="#ffffff"/>
@@ -480,14 +483,13 @@ ${RANK_CSS}
         <rect x="36" y="39" width="8" height="8" fill="#ffffff"/>
         <rect x="44" y="17" width="8" height="22" fill="#ffffff"/>
       </svg>
-      <span>walloftrade</span>
-      ${badgeLabel ? `<span class="badge mono" style="background:#f4f4f5;color:var(--ink);border:1px solid var(--border);"><span class="led ${badgeLabel === "ADMIN" ? "ld" : "lg"}" aria-hidden="true"></span>${esc(badgeLabel)}</span>` : ""}
+      <span class="brand-word">walloftrade</span>
     </a>
-    <div style="display:flex;align-items:center;gap:6px;">
-      <a class="pill ghost mono" href="/@${safeHandle}" style="font-size:11px;">@${safeHandle}</a>
-      <button type="button" class="pill ghost" style="font-size:11px;" onclick="openPnlShareSheet()" title="Share read-only PnL Calendar">Share</button>
+    <div class="top-actions">
+      <a class="pill ghost" href="/@${safeHandle}" style="font-size:11px;padding:5px 8px;" title="Public wall @${safeHandle}">Wall</a>
+      <button type="button" class="pill ghost" style="font-size:11px;padding:5px 8px;" onclick="openPnlShareSheet()" title="Share read-only PnL Calendar">Share</button>
       <button type="button" class="icon-btn" onclick="openSettingsSheet()" title="Settings, Fees &amp; Sync Keys" aria-label="Settings">⚙</button>
-      <button type="button" class="pill outline" style="padding:5px 10px;font-size:11px;white-space:nowrap;flex-shrink:0;" onclick="openImportSheet()" title="Log or sync trades via Extension, CSV, or MCP">+ Log</button>
+      <button type="button" class="pill" style="padding:5px 10px;font-size:11px;white-space:nowrap;flex-shrink:0;" onclick="openImportSheet()" title="Log or sync trades via Extension, CSV, or MCP">+ Log</button>
     </div>
   </header>
 
@@ -626,7 +628,7 @@ ${RANK_CSS}
     </section>
   </main>
   <footer class="j-foot">
-    <span>UTC-5 · <a href="/ranks">Ranks</a> · <a href="/methodology">How it works</a></span>
+    <span><a href="/@${safeHandle}">@${safeHandle}</a> · UTC-5 · <a href="/ranks">Ranks</a> · <a href="/methodology">How it works</a></span>
     ${GITHUB_STAR_BTN}
   </footer>
 </div>
