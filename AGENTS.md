@@ -48,6 +48,7 @@ Project guidelines, recent architecture notes, and verification rules for coding
 
 - Always read and follow the `wot-ui-craft` skill (`.agents/skills/wot-ui-craft/SKILL.md`) before modifying any UI (`src/journal_ui.ts`, `src/pnl_ui.ts`, `src/ui.ts`, `extension/popup.html`).
 - Preserve the locked **Quiet Minimalist** light theme and **440px mobile-first centered shell**.
+- **Public / Private Parity**: Any visual or layout change to shared account UI on `/pnl/<id>` (`src/pnl_ui.ts`) must be applied consistently to `/journal` (`src/journal_ui.ts`), and vice versa. Keep the 24h market session bar colorized (`Asia` indigo, `LDN` amber, `NY` blue) without conflicting status dots on the account header or session label.
 
 ## Verification & Release Workflow
 

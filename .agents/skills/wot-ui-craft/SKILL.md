@@ -34,6 +34,8 @@ Practical UI/UX standards applied across WallOfTrade (`src/journal_ui.ts`, `src/
 - **One primary action per view or sheet**: Avoid competing filled buttons. Pair one primary CTA (`.cta` / solid `--ink`) with outline or ghost secondary actions (`.pill.outline`, `.pill.ghost`, `.cta.sec`).
 - **Optical alignment & radii**: Nest border radii cleanly (`12px` outer card → `10px` inner rows → `6–8px` badges/buttons). Use subtle 1px borders (`var(--border)`) and crisp minimal elevation (`0 1px 2px rgba(0,0,0,.06)` on active segmented tabs) instead of heavy drop shadows.
 - **Hover states**: Always wrap hover rules in `@media (hover: hover)` so touch devices do not get sticky hover highlights.
+- **Public / Private Journal Parity**: Whenever editing shared UI elements (account header, account switcher trigger, rank pill placement, 24h market session card, stage indicators, or calendar styling) in `src/pnl_ui.ts` (`/pnl/<id>`) or `src/journal_ui.ts` (`/journal`), apply the matching design update to **both** screens in the same change so public and private account views stay visually consistent.
+- **Color & Dot Semantics**: Keep the 24h market session timeline colorized by session (`Asia` indigo, `LDN` amber, `NY` blue) on both public and private views, without extra leading status dots next to the session name or account stage subtitle—reserve colored dots strictly for stage legend tabs (`Eval` / `Funded` / `Live`) ↔ calendar stage pips and active live session pills.
 
 ## 3. Layout & Resilience (Better Layout)
 

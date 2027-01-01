@@ -93,62 +93,73 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .j-foot a{color:var(--ink);text-decoration:none;font-weight:600}
 @media(hover:hover){.j-foot a:hover{text-decoration:underline}}
 
-.acct-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 0;border:none;border-bottom:1px solid var(--line);border-radius:0;background:transparent}
-.icon-btn{width:28px;height:28px;border-radius:7px;border:1px solid transparent;background:transparent;color:var(--muted);font-size:13px;font-weight:600;cursor:pointer;display:grid;place-items:center;font-family:inherit;transition:background .12s,color .12s}
+.acct-hero{padding:2px 0 0;display:flex;flex-direction:column;gap:4px}
+.acct-hero-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;min-width:0}
+.acct-trigger{display:inline-flex;align-items:center;gap:6px;max-width:100%;min-width:0;margin:-4px -6px;padding:4px 6px;border:none;border-radius:8px;background:transparent;color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:background-color .12s ease}
+@media(hover:hover){.acct-trigger:hover{background:var(--soft)}}
+.acct-hero-title{font-size:16px;font-weight:700;letter-spacing:-.025em;line-height:1.25;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.acct-chev{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:5px;background:var(--soft);color:var(--muted);font-size:11px;line-height:1;flex-shrink:0;transition:background-color .12s ease,color .12s ease}
+@media(hover:hover){.acct-trigger:hover .acct-chev{background:var(--soft-hover);color:var(--ink)}}
+.acct-meta-row{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.acct-meta-left{display:flex;align-items:center;gap:6px;min-width:0;flex:1 1 auto;font-size:11.5px;color:var(--muted);line-height:1.2;overflow:hidden}
+.acct-stage-txt{font-weight:600;color:var(--muted);white-space:nowrap;flex-shrink:0}
+.acct-meta-sep{color:var(--border);font-size:11px;flex-shrink:0}
+.acct-meta-actions{display:flex;align-items:center;gap:2px;flex-shrink:0}
+.icon-btn{width:26px;height:26px;border-radius:7px;border:1px solid transparent;background:transparent;color:var(--muted);font-size:13px;font-weight:600;cursor:pointer;display:grid;place-items:center;font-family:inherit;transition:background .12s,color .12s}
 @media(hover:hover){.icon-btn:hover{background:var(--soft);color:var(--ink)}}
 
-.sess-card{background:transparent;border:none;border-bottom:1px solid var(--line);border-radius:0;padding:4px 0 18px;transition:background-color .2s ease}
-.sess-card.live{margin:-14px -20px 0;padding:18px 20px;background:linear-gradient(180deg,#f0fdf4 0%,#ffffff 75%);border-bottom:1px solid var(--gb)}
-.sess-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:14px}
-.utc5-hero{display:flex;flex-direction:column;gap:4px;min-width:0}
-.utc5-time-row{display:flex;align-items:baseline;gap:3px;line-height:1}
-.utc5-clock{font-size:26px;font-weight:700;color:var(--ink);letter-spacing:-.04em}
-.utc5-sec{font-size:13px;font-weight:500;color:var(--subtle);margin-right:4px}
-.utc5-tz{font-size:11px;font-weight:600;padding:2px 6px;border-radius:5px;background:var(--soft);color:var(--muted);align-self:center;letter-spacing:.01em}
-.sess-meta-row{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:11px;color:var(--muted)}
-.sess-meta-sep{color:var(--border)}
-.sess-dot{width:6px;height:6px;border-radius:50%;background:var(--subtle);flex-shrink:0}
-.sess-card.s-asia .sess-dot{background:#6366f1}
-.sess-card.s-london .sess-dot{background:#d97706}
-.sess-card.s-ny .sess-dot{background:#2563eb}
-.sess-actions{display:flex;align-items:center;gap:5px;flex-shrink:0;padding-top:2px}
-.sess-strip{margin-bottom:14px}
-.sess-track-shell{position:relative;display:flex;flex-direction:column;gap:4px}
-.sess-segs{position:relative;display:flex;gap:3px;width:100%;height:8px}
-.sess-seg{position:relative;height:100%;border-radius:4px;background:#f3f3f0;overflow:hidden;min-width:0}
-.sess-seg.past{background:#e9e9e5}
-.sess-seg.cur{background:#f3f3f0}
-.sess-seg.cur.z-asia{background:#eef2ff}
-.sess-seg.cur.z-london{background:#fef9e7}
-.sess-seg.cur.z-ny{background:#eff6ff}
-.sess-card.live .sess-seg.cur{background:#ecfdf5}
-.sess-seg.brk{background:repeating-linear-gradient(-45deg,#f3f3f0,#f3f3f0 3px,#e7e7e4 3px,#e7e7e4 6px)}
-.sess-seg-fill{position:absolute;top:0;left:0;bottom:0;border-radius:4px;background:#d4d4d0;transition:width .3s ease}
-.sess-seg.cur.z-asia .sess-seg-fill{background:#c7d2fe}
-.sess-seg.cur.z-london .sess-seg-fill{background:#fcd34d}
-.sess-seg.cur.z-ny .sess-seg-fill{background:#93c5fd}
-.sess-card.live .sess-seg.cur .sess-seg-fill{background:#6ee7b7}
-.sess-rule-rail{position:relative;width:100%;height:4px;border-radius:2px;background:#f3f3f0}
-.rule-band{position:absolute;top:0;bottom:0;border-radius:2px;background:#a7f3d0;border:none;padding:0;z-index:2;transition:background-color .15s ease;cursor:pointer}
+.sess-card{margin-top:12px;margin-bottom:4px;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:10px 12px;transition:background-color .15s ease,border-color .15s ease}
+.sess-card.live{background:var(--gbg);border-color:var(--gb)}
+.sess-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;min-width:0}
+.utc5-hero{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 auto}
+.utc5-time-row{display:flex;align-items:baseline;gap:5px;line-height:1.15;min-width:0;flex-wrap:nowrap}
+.sess-name{font-size:11.5px;font-weight:700;color:var(--ink);white-space:nowrap}
+.sess-card.s-asia .sess-name{color:#4338ca}
+.sess-card.s-london .sess-name{color:var(--a)}
+.sess-card.s-ny .sess-name{color:#1d4ed8}
+.utc5-clock{font-size:13px;font-weight:700;color:var(--ink);letter-spacing:-.02em;white-space:nowrap}
+.utc5-sec{font-size:11px;font-weight:500;color:var(--subtle);margin-left:-4px;white-space:nowrap}
+.utc5-tz{font-size:10.5px;font-weight:600;color:var(--subtle);white-space:nowrap}
+.sess-meta-row{display:flex;align-items:center;gap:5px;font-size:10.5px;color:var(--subtle);line-height:1.2;margin-bottom:8px}
+.sess-meta-sep{color:var(--border);flex-shrink:0}
+.sess-actions{display:flex;align-items:center;gap:4px;flex-shrink:0}
+.sess-strip{margin-bottom:0}
+.sess-track-shell{position:relative;display:flex;flex-direction:column;gap:3px}
+.sess-segs{position:relative;display:flex;gap:3px;width:100%;height:5px}
+.sess-seg{position:relative;height:100%;border-radius:3px;background:#e9e9e5;overflow:hidden;min-width:0}
+.sess-seg.past{background:#dfdfd9}
+.sess-seg.cur{background:#e5e5e0}
+.sess-seg.cur.z-asia{background:#e0e7ff}
+.sess-seg.cur.z-london{background:#fef3c7}
+.sess-seg.cur.z-ny{background:#dbeafe}
+.sess-card.live .sess-seg.cur{background:#d1fae5}
+.sess-seg.brk{background:repeating-linear-gradient(-45deg,#ecece8,#ecece8 3px,#dfdfd9 3px,#dfdfd9 6px)}
+.sess-seg-fill{position:absolute;top:0;left:0;bottom:0;border-radius:3px;background:#c8c8c2;transition:width .3s ease}
+.sess-seg.cur.z-asia .sess-seg-fill{background:#818cf8}
+.sess-seg.cur.z-london .sess-seg-fill{background:#f59e0b}
+.sess-seg.cur.z-ny .sess-seg-fill{background:#60a5fa}
+.sess-card.live .sess-seg.cur .sess-seg-fill{background:#34d399}
+.sess-rule-rail{position:relative;width:100%;height:3px;border-radius:2px;background:#e9e9e5}
+.rule-band{position:absolute;top:0;bottom:0;border-radius:2px;background:#6ee7b7;border:none;padding:0;z-index:2;transition:background-color .15s ease;cursor:pointer}
 .rule-band::after{content:"";position:absolute;inset:-6px 0}
 @media(hover:hover){.rule-band:hover{background:#34d399}}
 .rule-band.active{background:#059669}
 .sess-now-tick{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink);border-radius:2px;z-index:4;pointer-events:none;transform:translateX(-50%)}
-.sess-card.s-asia .sess-now-tick{background:#6366f1}
-.sess-card.s-london .sess-now-tick{background:#d97706}
+.sess-card.s-asia .sess-now-tick{background:#4f46e5}
+.sess-card.s-london .sess-now-tick{background:#b45309}
 .sess-card.s-ny .sess-now-tick{background:#2563eb}
-.sess-card.live .sess-now-tick{background:#059669}
-.sess-seg-labels{display:flex;gap:3px;width:100%;margin-top:7px}
-.sess-seg-lbl{display:flex;align-items:baseline;justify-content:flex-start;gap:4px;min-width:0;font-size:11px;color:var(--subtle);line-height:1.2;transition:color .15s ease}
+.sess-card.live .sess-now-tick{background:#047857}
+.sess-seg-labels{display:flex;gap:3px;width:100%;margin-top:6px}
+.sess-seg-lbl{display:flex;align-items:baseline;justify-content:flex-start;gap:3px;min-width:0;font-size:10.5px;color:var(--subtle);line-height:1.2;transition:color .15s ease}
 .sess-seg-lbl .sn{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sess-seg-lbl .st{font-size:11px;color:var(--subtle);white-space:nowrap;opacity:.65}
+.sess-seg-lbl .st{font-size:10px;color:var(--subtle);white-space:nowrap;opacity:.7}
 .sess-seg-lbl.active{color:var(--ink)}
 .sess-seg-lbl.active .sn{font-weight:700}
 .sess-card.s-asia .sess-seg-lbl.active .sn{color:#4338ca}
 .sess-card.s-london .sess-seg-lbl.active .sn{color:var(--a)}
 .sess-card.s-ny .sess-seg-lbl.active .sn{color:#1d4ed8}
 .sess-seg-lbl.active .st{color:var(--muted);opacity:1}
-.sess-foot{display:flex;flex-direction:column;gap:8px;padding-top:12px;border-top:1px solid var(--line)}
+.sess-foot{display:flex;flex-direction:column;gap:8px;margin-top:9px;padding-top:9px;border-top:1px solid var(--border)}
 .sess-foot-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .rule-status{display:flex;flex-direction:column;gap:2px;min-width:0}
 .rule-line{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -474,27 +485,51 @@ ${RANK_CSS}
   </header>
 
   <main class="main">
-    <!-- 1. UTC-5 Main Trading Window + Discipline Rule Overlay & Live Session -->
+    <!-- 1. Unified Account Header (matches public /pnl layout) -->
+    <section class="acct-hero" aria-label="Account summary">
+      <div class="acct-hero-top">
+        <button type="button" class="acct-trigger" onclick="openAccountPicker()" title="Switch account">
+          <strong class="acct-hero-title" id="acctTitle">—</strong>
+          <span class="acct-chev" aria-hidden="true">▾</span>
+        </button>
+        <span id="acctRankSlot" style="display:inline-flex;align-items:center;flex-shrink:0;padding-top:1px;"></span>
+      </div>
+      <div class="acct-meta-row">
+        <div class="acct-meta-left">
+          <span class="acct-stage-txt" id="acctStage">—</span>
+          <span class="acct-meta-sep" aria-hidden="true">·</span>
+          <span class="mono" style="font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" id="acctSub">—</span>
+        </div>
+        <div class="acct-meta-actions">
+          <button type="button" class="icon-btn" onclick="cycleAccount(-1)" aria-label="Previous account" title="Previous account">‹</button>
+          <button type="button" class="icon-btn" onclick="cycleAccount(1)" aria-label="Next account" title="Next account">›</button>
+          <button type="button" class="icon-btn" onclick="openPurgeSheet()" aria-label="Delete records" title="Delete records">⋯</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Compact Colorized Market Session & Discipline Window Card -->
     <section class="sess-card" id="sessCard">
       <div class="sess-head">
         <div class="utc5-hero">
           <div class="utc5-time-row">
+            <span class="sess-name" id="mktLabel">NY</span>
+            <span class="sess-meta-sep" aria-hidden="true">·</span>
             <span class="utc5-clock num mono" id="utc5Clock">--:--</span>
             <span class="utc5-sec num mono" id="utc5Sec">:--</span>
             <span class="utc5-tz mono">UTC-5</span>
-          </div>
-          <div class="sess-meta-row mono">
-            <span class="sess-dot" aria-hidden="true"></span>
-            <strong style="color:var(--ink);" id="mktLabel">NY · 08:30–17:00</strong>
-            <span class="sess-meta-sep" aria-hidden="true">·</span>
-            <span id="localClockSub">LOC --:--</span>
           </div>
         </div>
         <div class="sess-actions">
           <button type="button" class="hr-pill mono" id="hrBtn" onclick="toggleHrConnect()" title="Connect WHOOP / BLE Heart Rate Monitor">♡ HR</button>
           <button type="button" class="pop-pill mono" id="popBtn" onclick="toggleSessionPopout()" title="Pop out floating session window" aria-label="Pop out floating session window"><span aria-hidden="true">⧉</span></button>
-          <button type="button" class="pill ghost" style="padding:4px 8px;font-size:11px;" onclick="openHoursSheet()">Hours</button>
+          <button type="button" class="pill ghost" style="padding:3px 7px;font-size:11px;" onclick="openHoursSheet()">Hours</button>
         </div>
+      </div>
+      <div class="sess-meta-row mono">
+        <span id="mktRange">08:30–17:00</span>
+        <span class="sess-meta-sep" aria-hidden="true">·</span>
+        <span id="localClockSub">LOC --:--</span>
       </div>
 
       <div class="sess-strip" aria-label="24-hour market sessions">
@@ -509,29 +544,6 @@ ${RANK_CSS}
 
       <div class="sess-foot" id="sessFoot"></div>
     </section>
-
-    <!-- 2. Instant 1-Tap Account Switcher -->
-    <div class="acct-bar">
-      <div style="display:flex;align-items:flex-start;gap:8px;min-width:0;flex:1 1 auto;">
-        <span class="led lg" id="acctLed" style="margin-top:5px;flex-shrink:0;" aria-hidden="true"></span>
-        <div style="min-width:0;flex:1 1 auto;">
-          <div style="display:flex;align-items:center;gap:5px;min-width:0;">
-            <strong style="font-size:13px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" id="acctTitle">—</strong>
-            <span id="acctStage" style="display:none;"></span>
-          </div>
-          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;">
-            <span id="acctRankSlot" style="display:inline-flex;align-items:center;"></span>
-            <span class="mono" style="font-size:11px;color:var(--muted);line-height:1.2;" id="acctSub">—</span>
-          </div>
-        </div>
-      </div>
-      <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
-        <button type="button" class="icon-btn" onclick="cycleAccount(-1)" aria-label="Prev">‹</button>
-        <button type="button" class="icon-btn" onclick="cycleAccount(1)" aria-label="Next">›</button>
-        <button type="button" class="pill ghost" style="padding:4px 8px;font-size:11px;font-weight:700;" onclick="openAccountPicker()">Switch</button>
-        <button type="button" class="icon-btn" onclick="openPurgeSheet()" aria-label="Delete records" title="Delete records">⋯</button>
-      </div>
-    </div>
 
     <!-- 3. Compact Timeseries Stage Journey & Consistency Hero -->
     <section class="hero">
@@ -1689,17 +1701,19 @@ function render(pinEnd = true) {
   document.getElementById("btn5d").className = is7d ? "" : "on";
   document.getElementById("btn7d").className = is7d ? "on" : "";
 
-  const stCls = a.stage === "funded" || a.stage === "live" ? "green" : a.stage === "eval" ? "blue" : "red";
   document.getElementById("acctTitle").textContent = a.firm + " · " + a.label;
-  document.getElementById("acctSub").textContent = a.platform.toUpperCase() + " · " + (idx + 1) + "/" + ACCOUNTS.length;
+  const platName = a.platform === "vest_markets" ? "Vest" : a.platform === "tradovate" ? "Tradovate" : "Other";
+  document.getElementById("acctSub").textContent = platName + " · " + (idx + 1) + "/" + ACCOUNTS.length + " accounts";
   const sb = document.getElementById("acctStage");
-  if (sb) sb.textContent = a.stage.toUpperCase();
+  if (sb) sb.textContent = a.stage === "eval" ? "Eval" : a.stage === "funded" ? "Funded" : a.stage === "live" ? "Live" : "Blown";
   const rkSlot = document.getElementById("acctRankSlot");
   if (rkSlot) rkSlot.innerHTML = renderRankPill(a.rank, { interactive: true });
   const aLed = document.getElementById("acctLed");
-  aLed.className = "led " + (a.stage === "blown" ? "lr" : a.stage === "eval" ? "lb" : "lg");
-  aLed.title = a.stage.toUpperCase();
-  aLed.setAttribute("aria-label", a.stage.toUpperCase());
+  if (aLed) {
+    aLed.className = "led " + (a.stage === "blown" ? "lr" : a.stage === "eval" ? "lb" : "lg");
+    aLed.title = a.stage.toUpperCase();
+    aLed.setAttribute("aria-label", a.stage.toUpperCase());
+  }
 
   // 2. Live 24h UTC-5 Futures-Day Timeline + Discipline Rule Overlay
   const nowParts = getNowUtc5();
@@ -1715,8 +1729,11 @@ function render(pinEnd = true) {
   if (clkEl) clkEl.textContent = curUtc5;
   const secEl = document.getElementById("utc5Sec");
   if (secEl) secEl.textContent = ":" + pad2(nowDateUtc5.getUTCSeconds());
+  const mktShort = mkt.id === "asia" ? "Asia" : mkt.id === "london" ? "LDN" : mkt.id === "ny" ? "NY" : "Rollover";
   const mktEl = document.getElementById("mktLabel");
-  if (mktEl) mktEl.textContent = mkt.label + " · " + mkt.range;
+  if (mktEl) mktEl.textContent = mktShort;
+  const mktRangeEl = document.getElementById("mktRange");
+  if (mktRangeEl) mktRangeEl.textContent = mkt.range;
   const locEl = document.getElementById("localClockSub");
   if (locEl) locEl.textContent = localTzLabel() + " " + getNowLocalStr();
 

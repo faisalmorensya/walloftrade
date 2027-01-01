@@ -107,6 +107,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .utc5-clock{font-size:12.5px;font-weight:700;color:var(--ink);letter-spacing:-.02em;white-space:nowrap}
 .utc5-tz{font-size:10.5px;font-weight:600;color:var(--faint);white-space:nowrap}
 .sess-name{font-size:11.5px;font-weight:700;color:var(--ink);white-space:nowrap}
+.sess-card.s-asia .sess-name{color:#4338ca}
+.sess-card.s-london .sess-name{color:var(--a)}
+.sess-card.s-ny .sess-name{color:#1d4ed8}
 .sess-meta-sep{color:var(--line-strong);font-size:10.5px;flex-shrink:0}
 .sess-local{font-size:10.5px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .sess-right{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:var(--muted);flex-shrink:0;white-space:nowrap}
@@ -118,18 +121,30 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .sess-seg{position:relative;height:100%;border-radius:3px;background:#e9e9e5;overflow:hidden;min-width:0}
 .sess-seg.past{background:#dfdfd9}
 .sess-seg.cur{background:#e5e5e0}
+.sess-seg.cur.z-asia{background:#e0e7ff}
+.sess-seg.cur.z-london{background:#fef3c7}
+.sess-seg.cur.z-ny{background:#dbeafe}
 .sess-card.live .sess-seg.cur{background:#d1fae5}
 .sess-seg.brk{background:repeating-linear-gradient(-45deg,#ecece8,#ecece8 3px,#dfdfd9 3px,#dfdfd9 6px)}
-.sess-seg-fill{position:absolute;top:0;left:0;bottom:0;border-radius:3px;background:#a3a39d;transition:width .3s ease}
+.sess-seg-fill{position:absolute;top:0;left:0;bottom:0;border-radius:3px;background:#c8c8c2;transition:width .3s ease}
+.sess-seg.cur.z-asia .sess-seg-fill{background:#818cf8}
+.sess-seg.cur.z-london .sess-seg-fill{background:#f59e0b}
+.sess-seg.cur.z-ny .sess-seg-fill{background:#60a5fa}
 .sess-card.live .sess-seg.cur .sess-seg-fill{background:#34d399}
 .sess-now-tick{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink);border-radius:2px;z-index:4;pointer-events:none;transform:translateX(-50%)}
+.sess-card.s-asia .sess-now-tick{background:#4f46e5}
+.sess-card.s-london .sess-now-tick{background:#b45309}
+.sess-card.s-ny .sess-now-tick{background:#2563eb}
 .sess-card.live .sess-now-tick{background:#047857}
 .sess-seg-labels{display:flex;gap:3px;width:100%;margin-top:6px}
 .sess-seg-lbl{display:flex;align-items:baseline;justify-content:flex-start;gap:3px;min-width:0;font-size:10.5px;color:var(--faint);line-height:1.2}
 .sess-seg-lbl .sn{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sess-seg-lbl .st{font-size:10px;color:var(--faint);white-space:nowrap;opacity:.7}
 .sess-seg-lbl.active{color:var(--ink)}
-.sess-seg-lbl.active .sn{font-weight:700;color:var(--ink)}
+.sess-seg-lbl.active .sn{font-weight:700}
+.sess-card.s-asia .sess-seg-lbl.active .sn{color:#4338ca}
+.sess-card.s-london .sess-seg-lbl.active .sn{color:var(--a)}
+.sess-card.s-ny .sess-seg-lbl.active .sn{color:#1d4ed8}
 .sess-seg-lbl.active .st{color:var(--muted);opacity:1}
 
 /* Public Sibling Accounts Modal List */
