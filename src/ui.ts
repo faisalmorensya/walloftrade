@@ -153,6 +153,32 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 `;
 
 const TIP_WALLET = "0xbE3aD6a5669Dc0B8b12FeBC03608860C31E2eef6";
+export const WOT_PROMO_CODE = "WOT";
+
+export interface WotPromoFirm {
+  slug: string;
+  name: string;
+  status: "active" | "soon";
+  category: string;
+  code: string;
+  offer: string;
+  note: string;
+  url: string;
+}
+
+export const WOT_PROMO_FIRMS: WotPromoFirm[] = [
+  {
+    slug: "fundednext",
+    name: "FundedNext",
+    status: "active",
+    category: "Futures & CFD",
+    code: WOT_PROMO_CODE,
+    offer: "Official partner code",
+    note: "Enter code WOT at checkout on FundedNext. Valid on FundedNext CFD and Futures accounts.",
+    url: "https://fundednext.com",
+  },
+];
+
 export const GITHUB_REPO_URL = "https://github.com/faisalmorensya/walloftrade";
 export const GITHUB_STAR_BTN = `<a class="gh-star-btn" href="${GITHUB_REPO_URL}" target="_blank" rel="noopener noreferrer" aria-label="Star WallOfTrade on GitHub" title="Star on GitHub"><svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg><svg class="gh-star-ico" width="12" height="12" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.751.751 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Z"/></svg><span>Star</span></a>`;
 export const COFFEE_FOOTER = `<div class="coffee-wrap">
@@ -239,6 +265,13 @@ export function renderLandingHtml(
 .qm-lookup-row .in{margin-bottom:0;flex:1;min-width:0}
 .qm-lookup-btn{border:none;background:var(--ink);color:#fff;font-size:12.5px;font-weight:600;padding:0 16px;min-height:42px;border-radius:10px;cursor:pointer;font-family:inherit;flex-shrink:0;transition:background .12s}
 @media(hover:hover){.qm-lookup-btn:hover{background:#333333}}
+.promo-strip{margin-top:16px;padding:11px 12px;border-radius:12px;background:var(--soft);border:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px}
+.promo-strip-l{min-width:0;display:flex;flex-direction:column;gap:3px}
+.promo-strip-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.promo-code-chip{display:inline-flex;align-items:center;padding:2px 7px;border-radius:6px;background:#fff;border:1px solid var(--border);font-size:11.5px;font-weight:700;color:var(--ink);letter-spacing:.04em}
+.promo-strip-lbl{font-size:11px;font-weight:600;color:var(--muted);letter-spacing:.02em;text-transform:uppercase}
+.promo-strip-sub{font-size:12px;color:var(--muted);line-height:1.35}
+.promo-strip-r{display:flex;align-items:center;gap:5px;flex-shrink:0}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 </style></head><body>
 <div class="shell">
@@ -274,6 +307,20 @@ export function renderLandingHtml(
         <span>Zero-PII cryptographic aggregate</span>
         <a href="/ranks">Ranks</a>
         <a href="/methodology">Methodology →</a>
+      </div>
+    </section>
+
+    <section class="promo-strip" aria-label="Prop firm promo code">
+      <div class="promo-strip-l">
+        <div class="promo-strip-top">
+          <span class="promo-code-chip mono">${esc(WOT_PROMO_CODE)}</span>
+          <span class="promo-strip-lbl mono">Prop firm promo</span>
+        </div>
+        <div class="promo-strip-sub">Active on <strong style="color:var(--ink);">${esc(WOT_PROMO_FIRMS.filter((f) => f.status === "active").map((f) => f.name).join(", "))}</strong></div>
+      </div>
+      <div class="promo-strip-r">
+        <button type="button" class="pill outline" style="padding:5px 9px;font-size:11.5px;" id="btnCopyHomePromo">Copy</button>
+        <a class="pill ghost" href="/promos" style="padding:5px 9px;font-size:11.5px;">Firms →</a>
       </div>
     </section>
 
@@ -325,7 +372,7 @@ export function renderLandingHtml(
     </form>
 
     <footer class="foot">
-      <div>Zero PII · No wallet or tx hash saved · <a href="/methodology">How it works</a></div>
+      <div>Zero PII · No wallet or tx hash saved · <a href="/promos">Promo code</a> · <a href="/methodology">How it works</a></div>
       ${COFFEE_FOOTER}
     </footer>
   </main>
@@ -344,6 +391,7 @@ document.getElementById("homeSearch").addEventListener("submit", (e) => {
   const btnToggle = document.getElementById("btnToggleMcpSetup");
   const box = document.getElementById("mcpSetupBox");
   const btnCopyCfg = document.getElementById("btnCopyMcpCfg");
+  const btnCopyPromo = document.getElementById("btnCopyHomePromo");
   const statusEl = document.getElementById("homeLiveStatus");
   const mcpUrl = urlEl ? urlEl.textContent.trim() : "";
 
@@ -363,6 +411,7 @@ document.getElementById("homeSearch").addEventListener("submit", (e) => {
     }
   }
   if (btnCopyUrl) btnCopyUrl.addEventListener("click", () => copyText(mcpUrl, btnCopyUrl, "Copied"));
+  if (btnCopyPromo) btnCopyPromo.addEventListener("click", () => copyText(${JSON.stringify(WOT_PROMO_CODE)}, btnCopyPromo, "Copied"));
   if (btnToggle && box) {
     btnToggle.addEventListener("click", () => {
       const open = box.classList.toggle("open");
@@ -1094,7 +1143,7 @@ ${isPrivate ? '<meta name="robots" content="noindex, nofollow"/>' : ""}
     </div>
 
     <style>${RANK_CSS}</style>
-    <div class="foot">Verified on walloftrade · Not screenshotted.<br/>Raw emails, wallets &amp; transaction hashes are never saved · <a href="/ranks">Ranks</a> · <a href="/methodology">Methodology &amp; limits</a>${COFFEE_FOOTER}</div>
+    <div class="foot">Verified on walloftrade · Not screenshotted.<br/>Raw emails, wallets &amp; transaction hashes are never saved · <a href="/promos">Promo code</a> · <a href="/ranks">Ranks</a> · <a href="/methodology">Methodology &amp; limits</a>${COFFEE_FOOTER}</div>
   </main>
 
   ${
@@ -1653,7 +1702,125 @@ export function renderRanksHtml(appUrl: string, signedInHandle?: string): string
     <div style="margin-top:18px;">
       <a class="cta" href="${signedInHandle ? "/journal" : "/start"}">${signedInHandle ? "Open Journal →" : "Start Tracking →"}</a>
     </div>
-    <div class="foot"><a href="/methodology">Verification methodology</a>${COFFEE_FOOTER}</div>
+    <div class="foot"><a href="/promos">Promo code</a> · <a href="/methodology">Verification methodology</a>${COFFEE_FOOTER}</div>
   </main>
 </div></body></html>`;
+}
+
+export function renderPromosHtml(appUrl: string, signedInHandle?: string): string {
+  const backHref = signedInHandle ? "/journal" : "/";
+  const activeFirms = WOT_PROMO_FIRMS.filter((f) => f.status === "active");
+  const activeCountLabel = activeFirms.length === 1 ? "1 active firm" : `${activeFirms.length} active firms`;
+
+  const firmCardsHtml = activeFirms
+    .map(
+      (f) => `<article class="pr-firm">
+        <div class="pr-firm-top">
+          <div style="min-width:0;">
+            <div class="pr-firm-name">${esc(f.name)}</div>
+            <div class="pr-firm-cat mono">${esc(f.category)} · ${esc(f.offer)}</div>
+          </div>
+          <span class="badge green mono"><span class="led lg" aria-hidden="true"></span>Active</span>
+        </div>
+        <p class="pr-firm-note">${esc(f.note)}</p>
+        <div class="pr-firm-actions">
+          <button type="button" class="cta sec" style="margin-top:0;min-height:40px;font-size:12.5px;" data-copy-code="${esc(f.code)}">Copy code ${esc(f.code)}</button>
+          <a class="cta" style="min-height:40px;font-size:12.5px;" href="${esc(f.url)}" target="_blank" rel="noopener noreferrer">Visit ${esc(f.name)} ↗</a>
+        </div>
+      </article>`
+    )
+    .join("");
+
+  return `<!DOCTYPE html><html lang="en"><head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/><link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2"/><link rel="apple-touch-icon" href="/favicon.svg?v=2"/>
+<title>Promo Code ${esc(WOT_PROMO_CODE)} · walloftrade</title>
+<meta property="og:title" content="Prop Firm Promo Code ${esc(WOT_PROMO_CODE)} · walloftrade"/>
+<meta property="og:description" content="Use official WallOfTrade promo code ${esc(WOT_PROMO_CODE)} on supported partner prop firms. Currently active on FundedNext."/>
+<meta property="og:url" content="${esc(appUrl.replace(/\/$/, ""))}/promos"/>
+<style>${BASE_CSS}
+.pr-code-card{background:#fff;border:1px solid var(--border);border-radius:12px;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}
+.pr-code-lbl{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.pr-code-val{font-size:26px;font-weight:700;letter-spacing:.04em;line-height:1.1;color:var(--ink);margin-top:3px}
+.pr-code-meta{font-size:11.5px;color:var(--muted);margin-top:4px}
+.pr-sec{padding:16px 0;border-top:1px solid var(--line)}
+.pr-h{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--subtle);margin:0 0 12px}
+.pr-firm{background:#fff;border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:10px}
+.pr-firm:last-child{margin-bottom:0}
+.pr-firm-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:8px}
+.pr-firm-name{font-size:15px;font-weight:700;letter-spacing:-.015em;color:var(--ink);line-height:1.25}
+.pr-firm-cat{font-size:11px;color:var(--muted);margin-top:2px}
+.pr-firm-note{margin:0 0 12px;font-size:12.5px;line-height:1.5;color:var(--muted)}
+.pr-firm-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pr-step{display:flex;align-items:flex-start;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:12.5px;color:var(--ink);line-height:1.45}
+.pr-step:last-child{border-bottom:none;padding-bottom:0}
+.pr-step-num{width:20px;height:20px;border-radius:6px;background:var(--soft);border:1px solid var(--border);color:var(--ink);font-size:11px;font-weight:700;display:inline-grid;place-items:center;flex-shrink:0;margin-top:1px}
+.pr-soon{margin-top:12px;padding:11px 12px;border-radius:10px;background:var(--soft);border:1px solid var(--line);font-size:12px;color:var(--muted);line-height:1.45}
+.pr-copy-ok{background:var(--gbg)!important;border-color:var(--gb)!important;color:var(--g)!important}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+</style></head><body>
+<div class="shell">
+  <header class="top">
+    <a class="brand" href="/"><span class="logo-mark"></span>walloftrade</a>
+    <a class="pill ghost" href="${backHref}">← Back</a>
+  </header>
+  <main class="main" style="padding-bottom:44px;">
+    <div style="margin-bottom:10px;">
+      <span class="badge muted mono" style="font-size:11px;letter-spacing:.05em;">PROP FIRM PROMOTION</span>
+    </div>
+    <h1 style="margin:0 0 8px;font-size:26px;line-height:1.12;letter-spacing:-.035em;">Official WallOfTrade promo code.</h1>
+    <p style="margin:0 0 18px;font-size:13.5px;color:var(--muted);line-height:1.5;">
+      Use code <strong class="mono" style="color:var(--ink);">${esc(WOT_PROMO_CODE)}</strong> at checkout on eligible partner prop firms listed below.
+    </p>
+
+    <div class="pr-code-card">
+      <div style="min-width:0;">
+        <div class="pr-code-lbl mono">Promo code</div>
+        <div class="pr-code-val mono num">${esc(WOT_PROMO_CODE)}</div>
+        <div class="pr-code-meta">${esc(activeCountLabel)} · Verified partner code</div>
+      </div>
+      <button type="button" class="pill" style="padding:9px 14px;font-size:12.5px;flex-shrink:0;" data-copy-code="${esc(WOT_PROMO_CODE)}">Copy ${esc(WOT_PROMO_CODE)}</button>
+    </div>
+
+    <section class="pr-sec" aria-label="Eligible prop firms">
+      <h2 class="pr-h mono">Eligible Firms</h2>
+      ${firmCardsHtml}
+      <div class="pr-soon">
+        <strong style="color:var(--ink);">Scope:</strong> Code <span class="mono" style="font-weight:700;color:var(--ink);">${esc(WOT_PROMO_CODE)}</span> is currently applicable on <strong style="color:var(--ink);">FundedNext</strong> only. Additional partner prop firms will be listed here as they go live.
+      </div>
+    </section>
+
+    <section class="pr-sec" aria-label="How to apply promo code">
+      <h2 class="pr-h mono">How to Apply</h2>
+      <div class="pr-step"><span class="pr-step-num mono">1</span><span>Copy code <strong class="mono">${esc(WOT_PROMO_CODE)}</strong> using the button above.</span></div>
+      <div class="pr-step"><span class="pr-step-num mono">2</span><span>Enter <strong class="mono">${esc(WOT_PROMO_CODE)}</strong> in the promo / coupon field at checkout on an eligible firm.</span></div>
+      <div class="pr-step"><span class="pr-step-num mono">3</span><span>Track your account rules, journal fills, and verify payouts in <a href="${signedInHandle ? "/journal" : "/start"}" style="color:var(--ink);font-weight:600;text-decoration:underline;text-underline-offset:2px;">WallOfTrade</a>.</span></div>
+    </section>
+
+    <div class="foot"><a href="/ranks">Ranks</a> · <a href="/methodology">Verification methodology</a>${COFFEE_FOOTER}</div>
+  </main>
+</div>
+<div id="promoLiveStatus" class="sr-only" role="status" aria-live="polite"></div>
+<script>
+(function(){
+  const statusEl = document.getElementById("promoLiveStatus");
+  document.querySelectorAll("[data-copy-code]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const code = btn.getAttribute("data-copy-code") || ${JSON.stringify(WOT_PROMO_CODE)};
+      const orig = btn.textContent;
+      const done = () => {
+        btn.textContent = "✓ Copied " + code;
+        btn.classList.add("pr-copy-ok");
+        if (statusEl) statusEl.textContent = "Copied promo code " + code;
+        setTimeout(() => {
+          btn.textContent = orig;
+          btn.classList.remove("pr-copy-ok");
+        }, 1800);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(code).then(done).catch(() => {});
+      }
+    });
+  });
+})();
+</script></body></html>`;
 }

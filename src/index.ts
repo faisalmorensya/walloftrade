@@ -74,6 +74,7 @@ import {
   renderMethodologyHtml,
   renderPrivateLockedHtml,
   renderProfileHtml,
+  renderPromosHtml,
   renderRanksHtml,
   renderProofLiveHtml,
   renderProofPageHtml,
@@ -97,6 +98,10 @@ const RESERVED_HANDLES = new Set([
   "p",
   "methodology",
   "ranks",
+  "promos",
+  "promo",
+  "deals",
+  "codes",
   "trust",
   "tracker",
   "hl",
@@ -397,6 +402,8 @@ export default {
       ).all<{ handle: string }>();
       const urls = [
         `${base}/`,
+        `${base}/promos`,
+        `${base}/ranks`,
         `${base}/methodology`,
         ...pubTraders.results.map((t) => `${base}/@${t.handle}`),
       ];
@@ -449,6 +456,13 @@ export default {
     if (req.method === "GET" && path === "/ranks") {
       const session = await getSession(req, env);
       return html(renderRanksHtml(env.APP_URL, session?.handle));
+    }
+    if (req.method === "GET" && (path === "/promo" || path === "/deals" || path === "/codes")) {
+      return new Response(null, { status: 302, headers: { Location: "/promos" } });
+    }
+    if (req.method === "GET" && path === "/promos") {
+      const session = await getSession(req, env);
+      return html(renderPromosHtml(env.APP_URL, session?.handle));
     }
 
 

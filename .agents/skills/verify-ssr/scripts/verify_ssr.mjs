@@ -158,6 +158,10 @@ try {
       ),
     },
     {
+      name: "ui:renderPromosHtml",
+      html: ui.renderPromosHtml("https://walloftrade.com", "demo"),
+    },
+    {
       name: "ui:renderAuthPage(start)",
       html: ui.renderAuthPage("start", true),
     },

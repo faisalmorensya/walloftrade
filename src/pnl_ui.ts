@@ -1,5 +1,6 @@
 import { PnlVisibility, PublicPnlCalendarDto } from "./journal";
 import { getRankIconsJson, RANK_CSS } from "./ranks";
+import { WOT_PROMO_CODE, WOT_PROMO_FIRMS } from "./ui";
 
 function esc(s: string): string {
   return String(s || "")
@@ -257,7 +258,15 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .fill-ih.ok{background:var(--gbg);color:var(--g)}
 .fill-ih.out{background:var(--abg);color:var(--a)}
 
-/* Empty State & Footer */
+/* Empty State, Promo Hook & Footer */
+.promo-hook{margin:16px 20px 0;padding:10px 12px;border-radius:10px;background:var(--subtle-bg);border:1px solid var(--line-strong);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.promo-hook-l{display:flex;align-items:center;gap:7px;min-width:0;flex:1 1 auto;overflow:hidden}
+.promo-code-tag{display:inline-flex;align-items:center;padding:2px 6px;border-radius:6px;background:var(--surface);border:1px solid var(--line-strong);font-size:11px;font-weight:700;color:var(--ink);letter-spacing:.04em;flex-shrink:0}
+.promo-hook-txt{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.promo-hook-r{display:flex;align-items:center;gap:5px;flex-shrink:0}
+.promo-btn{border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);border-radius:7px;padding:4px 8px;font-size:11px;font-weight:600;cursor:pointer;text-decoration:none;font-family:inherit;white-space:nowrap;transition:background-color .12s ease,border-color .12s ease,color .12s ease}
+@media(hover:hover){.promo-btn:hover{background:var(--soft-hover);border-color:#d4d4d0}}
+.promo-btn.ok{background:var(--gbg);border-color:var(--gb);color:var(--g)}
 .empty-box{margin-top:20px;border:1px dashed var(--line-strong);border-radius:12px;padding:24px 16px;text-align:center}
 .empty-box h2{margin:0 0 4px;font-size:14px;font-weight:600}
 .empty-box p{margin:0;font-size:12px;color:var(--muted)}
@@ -411,8 +420,19 @@ export function renderPublicPnlHtml(
 
   <div id="appRoot"></div>
 
+  <aside class="promo-hook" aria-label="Prop firm promo code">
+    <div class="promo-hook-l">
+      <span class="promo-code-tag mono">${esc(WOT_PROMO_CODE)}</span>
+      <span class="promo-hook-txt">Prop firm code · <strong style="color:var(--ink);">${esc(WOT_PROMO_FIRMS.filter((f) => f.status === "active").map((f) => f.name).join(", "))}</strong></span>
+    </div>
+    <div class="promo-hook-r">
+      <button type="button" class="promo-btn mono" onclick="copyPubPromoCode(this)">Copy</button>
+      <a class="promo-btn" href="/promos">Firms →</a>
+    </div>
+  </aside>
+
   <footer class="foot">
-    <span>UTC-5 · <a href="/ranks">Ranks</a></span>
+    <span>UTC-5 · <a href="/ranks">Ranks</a> · <a href="/promos">Promo</a></span>
     <a href="/">walloftrade.com</a>
   </footer>
 </div>
@@ -1275,6 +1295,18 @@ function closePubAcctModal() {
   const tr = document.getElementById("pubAcctTrigger");
   if (tr) tr.setAttribute("aria-expanded", "false");
   if (_lastFocusEl && typeof _lastFocusEl.focus === "function") { _lastFocusEl.focus(); _lastFocusEl = null; }
+}
+function copyPubPromoCode(btn) {
+  const code = ${JSON.stringify(WOT_PROMO_CODE)};
+  const orig = btn.textContent;
+  const done = () => {
+    btn.textContent = "Copied";
+    btn.classList.add("ok");
+    setTimeout(() => { btn.textContent = orig; btn.classList.remove("ok"); }, 1600);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(code).then(done).catch(() => {});
+  }
 }
 
 document.addEventListener("keydown", (e) => {
