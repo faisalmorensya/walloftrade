@@ -1,6 +1,6 @@
 import { JournalBootstrapDto } from "./journal";
 import { getRankIconsJson, RANK_CSS } from "./ranks";
-import { GITHUB_REPO_URL, GITHUB_STAR_BTN, WOT_PROMO_CODE, WOT_PROMO_FIRMS } from "./ui";
+import { GITHUB_REPO_URL, GITHUB_STAR_BTN, WOT_PROMO_CODE } from "./ui";
 
 function safeJson(data: unknown): string {
   return JSON.stringify(data).replace(/</g, "\\u003c").replace(/>/g, "\\u003e");
@@ -449,12 +449,14 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 @media(hover:hover){.gh-star-btn:hover{background:var(--soft);border-color:#d4d4d0;text-decoration:none}.gh-star-btn:hover .gh-star-ico{color:#d97706}}
 .gh-star-btn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .gh-star-ico{color:var(--subtle);transition:color .12s}
-.promo-hook{margin-top:16px;padding:10px 12px;border-radius:10px;background:var(--soft);border:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:8px}
-.promo-hook-l{display:flex;align-items:center;gap:7px;min-width:0;flex:1 1 auto;overflow:hidden}
-.promo-code-tag{display:inline-flex;align-items:center;padding:2px 6px;border-radius:6px;background:#fff;border:1px solid var(--border);font-size:11px;font-weight:700;color:var(--ink);letter-spacing:.04em;flex-shrink:0}
-.promo-hook-txt{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.promo-hook{margin-top:16px;padding:10px 12px;border-radius:12px;background:var(--soft);border:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px}
+.promo-hook-l{display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 auto}
+.promo-code-tag{display:inline-flex;align-items:center;justify-content:center;padding:4px 8px;border-radius:7px;background:#fff;border:1px solid var(--border);font-size:11.5px;font-weight:700;color:var(--ink);letter-spacing:.05em;flex-shrink:0}
+.promo-hook-copy{min-width:0;display:flex;flex-direction:column;gap:1px}
+.promo-hook-h{font-size:12px;font-weight:600;color:var(--ink);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.promo-hook-sub{font-size:11px;color:var(--muted);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .promo-hook-r{display:flex;align-items:center;gap:5px;flex-shrink:0}
-.promo-btn{border:1px solid var(--border);background:#fff;color:var(--ink);border-radius:7px;padding:4px 8px;font-size:11px;font-weight:600;cursor:pointer;text-decoration:none;font-family:inherit;white-space:nowrap;transition:background-color .12s ease,border-color .12s ease,color .12s ease}
+.promo-btn{display:inline-flex;align-items:center;justify-content:center;min-height:30px;border:1px solid var(--border);background:#fff;color:var(--ink);border-radius:7px;padding:0 9px;font-size:11px;font-weight:600;cursor:pointer;text-decoration:none;font-family:inherit;white-space:nowrap;box-shadow:0 1px 1px rgba(0,0,0,.03);transition:background-color .12s ease,border-color .12s ease,color .12s ease}
 @media(hover:hover){.promo-btn:hover{background:var(--soft-hover);border-color:#d4d4d0}}
 .promo-btn.ok{background:var(--gbg);border-color:var(--gb);color:var(--g)}
 .trade-sec-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0 6px;font-size:11px;font-weight:700;letter-spacing:.04em;color:var(--muted)}
@@ -638,16 +640,19 @@ ${RANK_CSS}
     <aside class="promo-hook" aria-label="Prop firm promo code">
       <div class="promo-hook-l">
         <span class="promo-code-tag mono">${esc(WOT_PROMO_CODE)}</span>
-        <span class="promo-hook-txt">Prop firm code · <strong style="color:var(--ink);">${esc(WOT_PROMO_FIRMS.filter((f) => f.status === "active").map((f) => f.name).join(", "))}</strong></span>
+        <div class="promo-hook-copy">
+          <div class="promo-hook-h">Prop firm promo</div>
+          <div class="promo-hook-sub">Partner checkout code</div>
+        </div>
       </div>
       <div class="promo-hook-r">
         <button type="button" class="promo-btn mono" onclick="copyJournalPromoCode(this)">Copy</button>
-        <a class="promo-btn" href="/promos">Firms →</a>
+        <a class="promo-btn" href="/promos">Promos →</a>
       </div>
     </aside>
   </main>
   <footer class="j-foot">
-    <span><a href="/@${safeHandle}">@${safeHandle}</a> · UTC-5 · <a href="/ranks">Ranks</a> · <a href="/promos">Promo</a> · <a href="/methodology">How it works</a></span>
+    <span><a href="/@${safeHandle}">@${safeHandle}</a> · UTC-5 · <a href="/ranks">Ranks</a> · <a href="/promos">Promos</a> · <a href="/methodology">How it works</a></span>
     ${GITHUB_STAR_BTN}
   </footer>
 </div>

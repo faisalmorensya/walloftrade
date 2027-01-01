@@ -1,5 +1,6 @@
 import { Env, InviteLinkRow, PayoutRow, PromoCodeRow, TraderRow } from "./types";
 import { getFooterNatureWebp } from "./footer_art";
+import { getFundedNextLogoPng } from "./promo_assets";
 import {
   createSignedToken,
   getSession,
@@ -380,6 +381,17 @@ export default {
       return new Response(getFooterNatureWebp(), {
         headers: {
           "Content-Type": "image/webp",
+          "X-Content-Type-Options": "nosniff",
+          "Cache-Control": "public, max-age=31536000, immutable",
+        },
+      });
+    }
+
+    // 0a2. Partner Prop Firm Logos (/assets/fundednext-logo.png)
+    if (req.method === "GET" && path === "/assets/fundednext-logo.png") {
+      return new Response(getFundedNextLogoPng(), {
+        headers: {
+          "Content-Type": "image/png",
           "X-Content-Type-Options": "nosniff",
           "Cache-Control": "public, max-age=31536000, immutable",
         },
