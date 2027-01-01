@@ -1996,7 +1996,6 @@ function render(pinEnd = true) {
     if (stBreaches.length) breachDays++;
   });
 
-  const mStats = getMonthTradingStats(todayParts[0] || viewYear, (todayParts[1] || 1) - 1, is7d);
   const focusSt = isAll ? curAcctStage : activeStage;
   const focusM = stageMap[focusSt];
   const totalPnl = isAll ? combinedTotal : focusM.total;
@@ -2004,9 +2003,7 @@ function render(pinEnd = true) {
     ? (((stEval.started ? stEval.effectiveGoal : 0) + (stFund.started ? stFund.effectiveGoal : 0) + (stLive.started ? stLive.effectiveGoal : 0)) || stageMap[curAcctStage].effectiveGoal)
     : focusM.effectiveGoal;
   const pct = Math.round((totalPnl / Math.max(1, activeGoal)) * 100);
-  const expectedPct = mStats.total > 0 ? Math.round((mStats.elapsed / mStats.total) * 100) : 0;
   const remainingAmt = Math.max(0, activeGoal - totalPnl);
-  const baseDaily = focusM.dayCap !== null ? focusM.dayCap : Math.ceil(focusM.effectiveGoal / Math.max(1, mStats.total));
   const weeklyTarget = Math.round(activeGoal / 4);
 
   const heroEl = document.getElementById("heroPnl");
@@ -2024,13 +2021,6 @@ function render(pinEnd = true) {
   const hsn = document.getElementById("heroStageName");
   if (hsn) hsn.textContent = hsbLbl + (!isAll && focusM.goalExpanded ? " ↑" : "");
   document.getElementById("heroGoal").textContent = "/ " + fmtUsd(activeGoal);
-
-  const pBadge = document.getElementById("paceBadge");
-  if (pBadge) {
-    const pTip = totalPnl >= activeGoal ? "Target reached" : pct >= expectedPct ? "On pace" : "Behind pace";
-    pBadge.title = pTip;
-    pBadge.setAttribute("aria-label", pTip);
-  }
 
   const clamped = Math.max(0, Math.min(100, pct));
   const goalFill = document.getElementById("goalFill");
@@ -2102,16 +2092,15 @@ function render(pinEnd = true) {
   } else {
     document.getElementById("tsRight").textContent = focusM.dayCap
       ? (Math.ceil(focusM.remaining / Math.max(1, focusM.dayCap)) + "d min @ " + fmtUsd(focusM.dayCap) + " cap")
-      : (mStats.remaining + "d left");
+      : plural(series.length, "trading day", "trading days");
   }
 
-  // Compact 2-column Today & Drawdown stat strip
+  // Compact 2-column Today (risk-first daily limit or consistency cap) & Drawdown stat strip
   const wr = (winDays + lossDays) > 0 ? Math.round((winDays / (winDays + lossDays)) * 100) : 0;
   const todayBox = document.getElementById("todayTargetBox");
   const hasDd = focusM.maxDd !== null;
   todayBox.className = hasDd ? "today-box" : "today-box single";
   const fRem = focusM.remaining;
-  const dynamicDaily = mStats.remaining > 0 ? Math.ceil(fRem / mStats.remaining) : fRem;
   const ddColHtml = hasDd
     ? (() => {
         const ddRatio = focusM.ddLeft / Math.max(1, focusM.maxDd);
@@ -2147,19 +2136,30 @@ function render(pinEnd = true) {
       + '</div>'
       + ddColHtml;
   } else {
-    const todayBooked = Math.max(0, focusM.todayPnl);
-    const todayNeed = fRem <= 0 ? 0 : Math.max(0, dynamicDaily - todayBooked);
-    const isDone = fRem <= 0 || todayNeed <= 0;
-    const todayCol = focusM.todayPnl > 0 ? "#047857" : focusM.todayPnl < 0 ? "#b91c1c" : "var(--ink)";
-    const checkHtml = isDone
-      ? '<span style="color:#047857;font-size:12px;" title="' + (fRem <= 0 ? 'Stage hit' : 'Daily pace hit') + '">✓</span>'
+    const todayEntryAll = a.days && a.days[TODAY_STR];
+    const todayVal = isAll
+      ? ((todayEntryAll && todayEntryAll.pnl !== null && todayEntryAll.pnl !== undefined) ? Number(todayEntryAll.pnl) : 0)
+      : focusM.todayPnl;
+    const dml = Math.max(0, Number(a.dailyMaxLoss || 0));
+    const lossUsed = todayVal < 0 ? Math.abs(todayVal) : 0;
+    const dmlLeft = Math.max(0, dml - lossUsed);
+    const dmlBreached = dml > 0 && lossUsed >= dml;
+    const todayCol = todayVal > 0 ? "#047857" : todayVal < 0 ? "#b91c1c" : "var(--ink)";
+    const statusHtml = dmlBreached
+      ? '<span style="color:#b91c1c;font-size:12px;" title="Daily max loss reached">!</span>'
+      : fRem <= 0
+      ? '<span style="color:#047857;font-size:12px;" title="Stage target hit">✓</span>'
       : '';
-    const subTxt = isDone
-      ? ("Pace " + fmtUsd(dynamicDaily) + "/d")
-      : ("+" + fmtUsd(todayNeed) + " to " + fmtUsd(dynamicDaily) + "/d pace");
+    const subTxt = dml > 0
+      ? (dmlBreached
+          ? ('<span style="color:#b91c1c;font-weight:600;">Daily limit hit (-' + fmtUsd(dml) + ')</span>')
+          : lossUsed > 0
+          ? (fmtUsd(dmlLeft) + ' of -' + fmtUsd(dml) + ' daily limit left')
+          : ('-' + fmtUsd(dml) + ' daily limit'))
+      : (fRem <= 0 ? 'Stage target reached' : (fmtUsd(fRem) + ' to target'));
     todayBox.innerHTML = ''
       + '<div class="tb-cell">'
-      + '<div class="tb-top"><span class="stat-k">Today</span><span class="stat-v num" style="color:' + todayCol + ';">' + fmtSigned(focusM.todayPnl) + checkHtml + '</span></div>'
+      + '<div class="tb-top"><span class="stat-k">Today</span><span class="stat-v num" style="color:' + todayCol + ';">' + fmtSigned(todayVal) + statusHtml + '</span></div>'
       + '<div class="stat-s num">' + subTxt + '</div>'
       + '</div>'
       + ddColHtml;
@@ -2240,7 +2240,6 @@ function render(pinEnd = true) {
       const hasOtherStage = !isAll && !hasStageData && entry && (entry.pnl !== null || (entry.sessions && entry.sessions.length > 0));
       const isPending = hasStageData && (stPnl === null || stPnl === undefined);
       const hasBreach = stBreaches.length > 0;
-      const hitPace = stPnl !== null && stPnl !== undefined && stPnl >= baseDaily;
       const cls = "day-cell"
         + (isPending ? " pending" : (stPnl !== null && stPnl !== undefined) ? (stPnl >= 0 ? " win" : " loss") : "")
         + (hasBreach ? " breach" : "")
@@ -2256,8 +2255,6 @@ function render(pinEnd = true) {
           : (entry && entry.stagePnl && entry.stagePnl.eval !== null && entry.stagePnl.eval !== undefined) ? "eval"
           : normStage(stSess[0] && stSess[0].stage);
         cornerHtml = '<span class="st-pip" style="background:' + STAGE_META[daySt].col + ';" title="' + STAGE_META[daySt].lb + '"></span>';
-      } else if (hitPace) {
-        cornerHtml = '<span style="color:#059669;font-size:11px;">●</span>';
       } else if (hasOtherStage) {
         cornerHtml = '<span style="color:#a1a1aa;font-size:11px;">◦</span>';
       }
