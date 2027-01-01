@@ -192,10 +192,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .cal-wrap{margin-top:18px}
 .cal-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;flex-wrap:wrap}
 .m-nav{display:flex;align-items:center;gap:4px}
-.m-btn{width:28px;height:28px;border-radius:8px;border:none;background:var(--subtle-bg);color:var(--ink);font-size:13px;font-weight:600;cursor:pointer;display:grid;place-items:center;font-family:inherit;transition:background-color .12s ease}
+.m-btn{width:32px;height:32px;border-radius:8px;border:none;background:var(--subtle-bg);color:var(--ink);font-size:15px;font-weight:600;cursor:pointer;display:grid;place-items:center;font-family:inherit;transition:background-color .12s ease}
 @media(hover:hover){.m-btn:hover{background:var(--soft-hover)}}
-.m-lbl{font-size:13px;font-weight:600;letter-spacing:-.01em;min-width:108px;text-align:center}
-.today-btn{border:none;background:var(--subtle-bg);color:var(--muted);font-size:11px;font-weight:600;padding:5px 8px;border-radius:7px;cursor:pointer;font-family:inherit;margin-left:2px;transition:background-color .12s ease,color .12s ease}
+.m-lbl{font-size:13px;font-weight:600;letter-spacing:-.01em;min-width:106px;text-align:center}
+.today-btn{border:none;background:var(--subtle-bg);color:var(--muted);font-size:11px;font-weight:600;min-height:32px;padding:0 9px;border-radius:8px;cursor:pointer;font-family:inherit;margin-left:2px;transition:background-color .12s ease,color .12s ease}
 @media(hover:hover){.today-btn:hover{color:var(--ink);background:var(--soft-hover)}}
 .seg{display:inline-flex;border:none;border-radius:8px;padding:2px;background:var(--subtle-bg);gap:2px}
 .seg button{border:none;background:transparent;padding:4px 8px;border-radius:6px;font-size:11px;font-weight:600;color:var(--muted);cursor:pointer;font-family:inherit}

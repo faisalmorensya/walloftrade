@@ -244,9 +244,12 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .btn-del{border:1px solid var(--rb);background:#fff;color:var(--r);font-size:11px;font-weight:600;padding:6px 10px;border-radius:8px;cursor:pointer;font-family:inherit;white-space:nowrap;flex-shrink:0}
 .btn-del.armed{background:var(--r);border-color:var(--r);color:#fff}
 .btn-del:disabled{opacity:.4;cursor:not-allowed}
-.m-nav{display:flex;align-items:center;gap:5px}
-.m-btn{width:24px;height:24px;border-radius:6px;border:none;background:var(--soft);color:var(--ink);font-size:12.5px;font-weight:600;cursor:pointer;display:grid;place-items:center;transition:background .12s}
+.m-nav{display:flex;align-items:center;gap:4px}
+.m-btn{width:32px;height:32px;border-radius:8px;border:none;background:var(--soft);color:var(--ink);font-size:15px;font-weight:600;cursor:pointer;display:grid;place-items:center;font-family:inherit;transition:background .12s}
 @media(hover:hover){.m-btn:hover{background:var(--soft-hover)}}
+.m-lbl{font-size:13px;font-weight:600;letter-spacing:-.01em;min-width:106px;text-align:center}
+.today-btn{border:none;background:var(--soft);color:var(--muted);font-size:11px;font-weight:600;min-height:32px;padding:0 9px;border-radius:8px;cursor:pointer;font-family:inherit;margin-left:2px;transition:background .12s,color .12s}
+@media(hover:hover){.today-btn:hover{color:var(--ink);background:var(--soft-hover)}}
 .hero-mid{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .hero-kpi{min-width:0;flex:1}
 .hero-val-row{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
@@ -281,8 +284,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .cap-pill{display:inline-flex;align-items:center;gap:4px;margin-top:4px;padding:2px 7px;border-radius:6px;border:none;background:var(--soft);font-size:11px;font-weight:600;color:var(--muted)}
 .st-pip{width:6px;height:6px;border-radius:50%;display:inline-block}
 
-.cal-card{background:transparent;border:none;border-radius:0;padding:18px 0 8px}
-.cal-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;padding:0 2px}
+.cal-card{background:transparent;border:none;border-radius:0;padding:16px 0 8px}
+.cal-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.cal-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;padding:0 2px}
 .mini-seg{display:inline-flex;background:var(--soft);padding:2px;border-radius:7px;gap:2px}
 .mini-seg button{border:none;background:transparent;padding:3px 8px;border-radius:5px;font-size:11px;font-weight:600;color:var(--muted);cursor:pointer;font-family:inherit}
 .mini-seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.06)}
@@ -548,11 +552,7 @@ ${RANK_CSS}
     <!-- 3. Compact Timeseries Stage Journey & Consistency Hero -->
     <section class="hero">
       <div class="hero-top">
-        <div class="m-nav">
-          <button type="button" class="m-btn" onclick="shiftMonth(-1)" aria-label="Previous month"><span aria-hidden="true">‹</span></button>
-          <strong style="font-size:12.5px;min-width:98px;text-align:center;" id="monthLabel">—</strong>
-          <button type="button" class="m-btn" onclick="shiftMonth(1)" aria-label="Next month"><span aria-hidden="true">›</span></button>
-        </div>
+        <span class="mono" style="font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.04em;">PROGRESS</span>
         <button type="button" class="pill ghost" style="padding:3px 8px;font-size:11px;" onclick="openEditAccountSheet(activeAccountId)">Goals</button>
       </div>
 
@@ -602,12 +602,20 @@ ${RANK_CSS}
 
     <!-- 4. Visual Calendar -->
     <section class="cal-card">
-      <div class="cal-bar">
-        <div class="mono" style="font-size:11px;color:var(--muted);" id="calStats"></div>
+      <div class="cal-head">
+        <div class="m-nav">
+          <button type="button" class="m-btn" onclick="shiftMonth(-1)" aria-label="Previous month"><span aria-hidden="true">‹</span></button>
+          <span class="m-lbl" id="monthLabel">—</span>
+          <button type="button" class="m-btn" onclick="shiftMonth(1)" aria-label="Next month"><span aria-hidden="true">›</span></button>
+          <button type="button" class="today-btn" onclick="jumpToday()">Today</button>
+        </div>
         <div class="mini-seg">
           <button type="button" id="btn5d" class="on" onclick="setCalMode('5d')">5D</button>
           <button type="button" id="btn7d" onclick="setCalMode('7d')">7D</button>
         </div>
+      </div>
+      <div class="cal-bar">
+        <div class="mono" style="font-size:11px;color:var(--muted);" id="calStats"></div>
       </div>
       <div id="emptyOnboard" style="display:none;"></div>
       <div class="cal-dow d5 mono" id="calDow"></div>
@@ -1608,6 +1616,8 @@ function cycleAccount(delta) {
   activeAccountId = ACCOUNTS[next].id;
   activeStage = normStage(ACCOUNTS[next].stage);
   stageFoldUserToggled = false;
+  const _fold = document.getElementById("stageFold");
+  if (_fold) _fold.open = false;
   calMode = ACCOUNTS[next].platform === "vest_markets" ? "7d" : "5d";
   document.getElementById("btn5d").className = calMode === "5d" ? "on" : "";
   document.getElementById("btn7d").className = calMode === "7d" ? "on" : "";
@@ -1673,6 +1683,14 @@ function shiftMonth(delta) {
   viewMonth += delta;
   if (viewMonth < 0) { viewMonth = 11; viewYear--; }
   if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+  render(false);
+}
+function jumpToday() {
+  const p = TODAY_STR.split("-").map(Number);
+  if (p[0] && p[1]) {
+    viewYear = p[0];
+    viewMonth = p[1] - 1;
+  }
   render(false);
 }
 function getMondayWeekStart(dateStr) {
@@ -1909,11 +1927,6 @@ function render(pinEnd = true) {
   else railPct = Math.min(50, Math.max(0, stEval.pct) * 0.5);
   const railColor = (stLive.started || acctStageNorm === "live") ? "#0a0a0b" : (stFund.started || acctStageNorm === "funded") ? "#10b981" : "#3b82f6";
 
-  const hasOtherStagePnl = STAGES.some((st) => st !== activeStage && stageMap[st].started && stageMap[st].total !== 0);
-  const foldEl = document.getElementById("stageFold");
-  if (foldEl && !stageFoldUserToggled && hasOtherStagePnl) {
-    foldEl.open = true;
-  }
   const foldSummaryEl = document.getElementById("foldSummary");
   if (foldSummaryEl) {
     const fParts = [];
@@ -3219,7 +3232,7 @@ function renderAccountPicker() {
       + accts.map((a) => {
           const totalPnl = Object.values(a.days || {}).filter((v) => v && v.pnl !== null).reduce((s, v) => s + Number(v.pnl || 0), 0);
           const ur = a.rank && a.rank.userRank ? ('<span class="mono" style="font-size:11px;color:var(--subtle);">#' + a.rank.userRank + '</span>') : '';
-          return '<button type="button" class="acct-opt ' + (a.id === activeAccountId ? 'active' : '') + '" style="width:100%;text-align:left;font-family:inherit;" onclick="activeAccountId=\\'' + a.id + '\\';activeStage=normStage(\\'' + a.stage + '\\');stageFoldUserToggled=false;calMode=\\'' + (a.platform === 'vest_markets' ? '7d' : '5d') + '\\';document.getElementById(\\'pickerSheet\\').classList.remove(\\'open\\');render(true);">'
+          return '<button type="button" class="acct-opt ' + (a.id === activeAccountId ? 'active' : '') + '" style="width:100%;text-align:left;font-family:inherit;" onclick="activeAccountId=\\'' + a.id + '\\';activeStage=normStage(\\'' + a.stage + '\\');stageFoldUserToggled=false;var _sf=document.getElementById(\\'stageFold\\');if(_sf)_sf.open=false;calMode=\\'' + (a.platform === 'vest_markets' ? '7d' : '5d') + '\\';document.getElementById(\\'pickerSheet\\').classList.remove(\\'open\\');render(true);">'
             + '<div style="display:flex;align-items:center;gap:6px;min-width:0;flex-wrap:wrap;">' + ur + '<strong style="font-size:12.5px;">' + a.label + (a.id === activeAccountId ? ' ✓' : '') + '</strong>' + renderRankPill(a.rank, { compact: true }) + '</div>'
             + '<span class="num" style="font-weight:800;font-size:12.5px;flex-shrink:0;color:' + (totalPnl >= 0 ? '#059669' : '#dc2626') + ';">' + fmtSigned(totalPnl) + '</span></button>';
         }).join("") + '</div>';
