@@ -2095,74 +2095,85 @@ function render(pinEnd = true) {
       : plural(series.length, "trading day", "trading days");
   }
 
-  // Compact 2-column Today (risk-first daily limit or consistency cap) & Drawdown stat strip
+  // Compact 2-column Today & Risk Limit (Max DD left / Max loss left) stat strip
   const wr = (winDays + lossDays) > 0 ? Math.round((winDays / (winDays + lossDays)) * 100) : 0;
   const todayBox = document.getElementById("todayTargetBox");
   const hasDd = focusM.maxDd !== null;
-  todayBox.className = hasDd ? "today-box" : "today-box single";
   const fRem = focusM.remaining;
-  const ddColHtml = hasDd
+  const todayEntryAll = a.days && a.days[TODAY_STR];
+  const todayVal = isAll
+    ? ((todayEntryAll && todayEntryAll.pnl !== null && todayEntryAll.pnl !== undefined) ? Number(todayEntryAll.pnl) : 0)
+    : focusM.todayPnl;
+  const dml = Math.max(0, Number(a.dailyMaxLoss || 0));
+  const lossUsed = todayVal < 0 ? Math.abs(todayVal) : 0;
+  const dmlLeft = Math.max(0, dml - lossUsed);
+  const dmlBreached = dml > 0 && lossUsed >= dml;
+  const dmlRatio = dml > 0 ? (dmlLeft / dml) : 1;
+  const dmlCol = dmlBreached ? "#b91c1c" : dmlRatio <= 0.4 ? "#b45309" : "var(--ink)";
+
+  const showRightCol = hasDd || dml > 0;
+  todayBox.className = showRightCol ? "today-box" : "today-box single";
+
+  const rightColHtml = hasDd
     ? (() => {
         const ddRatio = focusM.ddLeft / Math.max(1, focusM.maxDd);
         const ddCol = focusM.ddLeft <= 0 ? "#b91c1c" : ddRatio <= 0.4 ? "#b45309" : "var(--ink)";
         return '<div class="tb-cell dd">'
-          + '<div class="tb-top"><span class="stat-k">Max DD</span><span class="stat-v num" style="color:' + ddCol + ';">' + fmtUsd(focusM.ddLeft) + '</span></div>'
+          + '<div class="tb-top"><span class="stat-k">Max DD left</span><span class="stat-v num" style="color:' + ddCol + ';">' + fmtUsd(focusM.ddLeft) + '</span></div>'
           + '<div class="stat-s num">of ' + fmtUsd(focusM.maxDd) + ' limit</div>'
           + '</div>';
       })()
+    : dml > 0
+    ? '<div class="tb-cell dd">'
+      + '<div class="tb-top"><span class="stat-k">Max loss left</span><span class="stat-v num" style="color:' + dmlCol + ';">' + fmtUsd(dmlLeft) + '</span></div>'
+      + '<div class="stat-s num">' + (dmlBreached ? ('<span style="color:#b91c1c;font-weight:600;">Limit hit (-' + fmtUsd(dml) + ')</span>') : ('of -' + fmtUsd(dml) + ' daily')) + '</div>'
+      + '</div>'
     : "";
 
   if (focusM.consPct && focusM.dayCap !== null) {
-    const todayBooked = Math.max(0, focusM.todayPnl);
+    const todayBooked = Math.max(0, todayVal);
     const todayCapLeft = Math.max(0, focusM.dayCap - todayBooked);
     const todayNeed = fRem <= 0 ? 0 : Math.min(fRem, todayCapLeft);
     const isCapHit = fRem > 0 && todayCapLeft <= 0;
     const isDone = fRem <= 0;
-    const todayCol = focusM.todayPnl > 0 ? "#047857" : focusM.todayPnl < 0 ? "#b91c1c" : "var(--ink)";
-    const statusDot = isDone
+    const todayCol = todayVal > 0 ? "#047857" : todayVal < 0 ? "#b91c1c" : "var(--ink)";
+    const statusDot = dmlBreached
+      ? '<span style="color:#b91c1c;font-size:12px;" title="Daily max loss reached">!</span>'
+      : isDone
       ? '<span style="color:#047857;font-size:12px;" title="Stage target hit">✓</span>'
       : isCapHit
       ? '<span style="color:#b45309;font-size:11px;" title="Daily cap hit">●</span>'
       : '';
+    const dmlPart = hasDd && dml > 0 ? (' · ' + fmtUsd(dmlLeft) + ' loss left') : '';
     const subTxt = isDone
-      ? ("Cap " + fmtUsd(focusM.dayCap) + "/d · " + focusM.curRatio + "%/" + focusM.consPct + "%")
+      ? ("Cap " + fmtUsd(focusM.dayCap) + "/d · " + focusM.curRatio + "%/" + focusM.consPct + "%" + dmlPart)
       : isCapHit
-      ? ("Cap hit · " + focusM.curRatio + "%/" + focusM.consPct + "% rule")
-      : ("+" + fmtUsd(todayNeed) + " left · " + focusM.curRatio + "%/" + focusM.consPct + "%");
+      ? ("Cap hit · " + focusM.curRatio + "%/" + focusM.consPct + "%" + dmlPart)
+      : ("+" + fmtUsd(todayNeed) + " cap · " + focusM.curRatio + "%/" + focusM.consPct + "%" + dmlPart);
     todayBox.innerHTML = ''
       + '<div class="tb-cell">'
-      + '<div class="tb-top"><span class="stat-k">Today</span><span class="stat-v num" style="color:' + todayCol + ';">' + fmtSigned(focusM.todayPnl) + statusDot + '</span></div>'
+      + '<div class="tb-top"><span class="stat-k">Today</span><span class="stat-v num" style="color:' + todayCol + ';">' + fmtSigned(todayVal) + statusDot + '</span></div>'
       + '<div class="stat-s num">' + subTxt + '</div>'
       + '</div>'
-      + ddColHtml;
+      + rightColHtml;
   } else {
-    const todayEntryAll = a.days && a.days[TODAY_STR];
-    const todayVal = isAll
-      ? ((todayEntryAll && todayEntryAll.pnl !== null && todayEntryAll.pnl !== undefined) ? Number(todayEntryAll.pnl) : 0)
-      : focusM.todayPnl;
-    const dml = Math.max(0, Number(a.dailyMaxLoss || 0));
-    const lossUsed = todayVal < 0 ? Math.abs(todayVal) : 0;
-    const dmlLeft = Math.max(0, dml - lossUsed);
-    const dmlBreached = dml > 0 && lossUsed >= dml;
     const todayCol = todayVal > 0 ? "#047857" : todayVal < 0 ? "#b91c1c" : "var(--ink)";
     const statusHtml = dmlBreached
       ? '<span style="color:#b91c1c;font-size:12px;" title="Daily max loss reached">!</span>'
       : fRem <= 0
       ? '<span style="color:#047857;font-size:12px;" title="Stage target hit">✓</span>'
       : '';
-    const subTxt = dml > 0
+    const subTxt = hasDd && dml > 0
       ? (dmlBreached
           ? ('<span style="color:#b91c1c;font-weight:600;">Daily limit hit (-' + fmtUsd(dml) + ')</span>')
-          : lossUsed > 0
-          ? (fmtUsd(dmlLeft) + ' of -' + fmtUsd(dml) + ' daily limit left')
-          : ('-' + fmtUsd(dml) + ' daily limit'))
+          : (fmtUsd(dmlLeft) + ' of -' + fmtUsd(dml) + ' daily left'))
       : (fRem <= 0 ? 'Stage target reached' : (fmtUsd(fRem) + ' to target'));
     todayBox.innerHTML = ''
       + '<div class="tb-cell">'
       + '<div class="tb-top"><span class="stat-k">Today</span><span class="stat-v num" style="color:' + todayCol + ';">' + fmtSigned(todayVal) + statusHtml + '</span></div>'
       + '<div class="stat-s num">' + subTxt + '</div>'
       + '</div>'
-      + ddColHtml;
+      + rightColHtml;
   }
 
   // 4. Calendar (supports ALL COMBINED with stage pip dots + single-stage filtering)
