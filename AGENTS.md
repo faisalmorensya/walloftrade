@@ -57,6 +57,9 @@ Project guidelines, recent architecture notes, and verification rules for coding
   ```
   (Runs `./node_modules/.bin/tsc --noEmit` and validates every rendered inline `<script>` block with Node's `vm.Script`.)
 - **Always commit, push, and deploy after verified code edits** (unless the user explicitly asks to hold off):
-  1. Stage only the relevant modified files and `git commit` with a concise message.
+  1. Stage only the relevant modified files and `git commit` with a concise message and the co-author trailer:
+     ```text
+     Co-authored-by: Antigravity <antigravity@google.com>
+     ```
   2. `git push origin main`.
-  3. Run `npm run deploy` to deploy the Worker to `walloftrade.com`.
+  3. Run `npm run deploy` to deploy the Worker to `walloftrade.com` (whenever Worker code under `src/` changed).

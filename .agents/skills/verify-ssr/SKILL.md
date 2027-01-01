@@ -34,9 +34,12 @@ node .agents/skills/verify-ssr/scripts/verify_ssr.mjs
 
 Once `verify_ssr.mjs` exits `0` for completed code edits (unless the user explicitly asks not to commit/deploy):
 
-1. Stage the modified files and commit with a concise message (`git add ... && git commit -m "..."`).
+1. Stage the modified files and commit with a concise message and the co-author trailer (`Co-authored-by: Antigravity <antigravity@google.com>`):
+   ```bash
+   git add <files> && git commit -m "<summary>" -m "Co-authored-by: Antigravity <antigravity@google.com>"
+   ```
 2. Push to main (`git push origin main`).
-3. Deploy the Cloudflare Worker (`npm run deploy`).
+3. Deploy the Cloudflare Worker (`npm run deploy`) whenever `src/` files changed.
 
 ## Adding New SSR Views
 
