@@ -449,7 +449,7 @@ ${siblingModalHtml}
     <div id="rmBody"></div>
     <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;">
       <span style="color:var(--muted);">No consistency penalty · 5-day min</span>
-      <a href="/ranks" style="color:var(--ink);font-weight:600;text-decoration:none;">How ranks work →</a>
+      <a href="/ranks" style="color:var(--ink);font-weight:600;text-decoration:underline;text-decoration-color:rgba(25,25,25,.28);text-underline-offset:2px;">How ranks work →</a>
     </div>
   </div>
 </div>
@@ -1318,7 +1318,7 @@ export function renderPnlGateHtml(
 <style>
 ${BASE_STYLES}
 .gate-wrap{flex:1;display:flex;align-items:center;justify-content:center;padding:40px 12px}
-.gate-card{width:100%;max-width:420px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:32px 24px;text-align:center;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.gate-card{width:100%;max-width:420px;background:#fff;border:1px solid var(--line-strong);border-radius:12px;padding:28px 22px;text-align:center}
 .gate-card h2{margin:14px 0 8px;font-size:18px;font-weight:700;letter-spacing:-.02em}
 .gate-card p{margin:0 0 20px;font-size:13.5px;line-height:1.55;color:var(--muted)}
 .gate-cta{display:block;width:100%;padding:11px 14px;border-radius:10px;background:var(--ink);color:#fff;font-size:13.5px;font-weight:600;text-decoration:none}
