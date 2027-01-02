@@ -179,7 +179,7 @@ export const WOT_PROMO_FIRMS: WotPromoFirm[] = [
     status: "active",
     category: "Futures & CFD",
     code: WOT_PROMO_CODE,
-    offer: "",
+    offer: "Up to 40% off",
     note: "Valid on CFD and Futures accounts.",
     url: "https://fundednext.com",
     logoUrl: "/assets/fundednext-logo.png",
@@ -1765,9 +1765,10 @@ export function renderPromosHtml(appUrl: string, signedInHandle?: string): strin
       return `<article class="pr-firm">
         <div class="pr-firm-head">
           <div class="pr-firm-brand">${brandHtml}</div>
-          <span class="pr-cat mono">${esc(f.category)}</span>
+          ${f.offer ? `<span class="badge green mono" style="white-space:nowrap;flex-shrink:0;">${esc(f.offer)}</span>` : ""}
         </div>
         <div class="pr-firm-body">
+          <div class="pr-firm-cat">${esc(f.category)}</div>
           <div class="pr-firm-actions">
             <button type="button" class="cta sec" style="margin-top:0;min-height:40px;font-size:12.5px;" data-copy-code="${esc(f.code)}">Copy ${esc(f.code)}</button>
             <a class="cta" style="min-height:40px;font-size:12.5px;" href="${esc(f.url)}" target="_blank" rel="noopener noreferrer" aria-label="Open ${esc(f.name)}">${esc(f.name)} ↗</a>
@@ -1781,7 +1782,7 @@ export function renderPromosHtml(appUrl: string, signedInHandle?: string): strin
 <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/><link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2"/><link rel="apple-touch-icon" href="/favicon.svg?v=2"/>
 <title>Promo ${esc(WOT_PROMO_CODE)} · walloftrade</title>
 <meta property="og:title" content="Promo code ${esc(WOT_PROMO_CODE)} · walloftrade"/>
-<meta property="og:description" content="Use code ${esc(WOT_PROMO_CODE)} at checkout."/>
+<meta property="og:description" content="Use code ${esc(WOT_PROMO_CODE)} at checkout for up to 40% off."/>
 <meta property="og:url" content="${esc(appUrl.replace(/\/$/, ""))}/promos"/>
 <style>${BASE_CSS}
 .pr-code-card{background:var(--soft);border:1px solid var(--border);border-radius:14px;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}
@@ -1791,12 +1792,12 @@ export function renderPromosHtml(appUrl: string, signedInHandle?: string): strin
 .pr-h{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--subtle);margin:0 0 12px}
 .pr-firm{background:#fff;border:1px solid var(--border);border-radius:14px;overflow:hidden;margin-bottom:10px}
 .pr-firm:last-child{margin-bottom:0}
-.pr-firm-head{padding:16px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px}
+.pr-firm-head{padding:16px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:10px}
 .pr-firm-brand{min-width:0;display:flex;align-items:center}
-.pr-firm-logo{display:block;height:17px;width:auto;max-width:196px;object-fit:contain}
+.pr-firm-logo{display:block;height:16px;width:auto;max-width:170px;object-fit:contain}
 .pr-firm-name{font-size:16px;font-weight:700;letter-spacing:-.02em;color:var(--ink);line-height:1.2}
-.pr-cat{display:inline-flex;align-items:center;padding:3px 8px;border-radius:6px;background:var(--soft);border:1px solid var(--line);font-size:10.5px;font-weight:600;color:var(--muted);white-space:nowrap;flex-shrink:0}
 .pr-firm-body{padding:12px 16px 14px}
+.pr-firm-cat{font-size:11.5px;color:var(--muted);margin-bottom:10px}
 .pr-firm-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .pr-copy-ok{background:var(--gbg)!important;border-color:var(--gb)!important;color:var(--g)!important}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
@@ -1809,7 +1810,7 @@ export function renderPromosHtml(appUrl: string, signedInHandle?: string): strin
   <main class="main">
     <h1 style="margin:0 0 6px;font-size:26px;line-height:1.12;letter-spacing:-.035em;">Promo code</h1>
     <p style="margin:0 0 18px;font-size:13.5px;color:var(--muted);line-height:1.5;">
-      Enter <strong class="mono" style="color:var(--ink);">${esc(WOT_PROMO_CODE)}</strong> at checkout.
+      Enter <strong class="mono" style="color:var(--ink);">${esc(WOT_PROMO_CODE)}</strong> at checkout for up to 40% off.
     </p>
 
     <div class="pr-code-card">
