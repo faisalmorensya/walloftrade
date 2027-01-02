@@ -91,7 +91,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .badge.dark{background:var(--soft);color:var(--ink);border:1px solid var(--border)}
 
 .main{padding:14px 20px 16px;flex:1;display:flex;flex-direction:column;gap:0}
-.j-foot{position:relative;margin-top:auto;padding:120px 20px 28px;display:flex;flex-direction:column;align-items:center;text-align:center;font-size:11.5px;color:var(--muted);line-height:1.5;background:#ffffff;overflow:hidden}
+.j-foot{position:relative;margin-top:auto;padding:92px 20px 54px;display:flex;flex-direction:column;align-items:center;text-align:center;font-size:11.5px;color:var(--muted);line-height:1.5;background:#ffffff;overflow:hidden}
 .j-foot::before{content:"";position:absolute;left:0;right:0;bottom:0;width:100%;aspect-ratio:960/421;background:url('/assets/footer-nature.webp?v=2') center bottom/100% auto no-repeat;opacity:.58;-webkit-mask-image:linear-gradient(180deg,transparent 0%,rgba(0,0,0,.5) 24%,#000 56%,#000 100%);mask-image:linear-gradient(180deg,transparent 0%,rgba(0,0,0,.5) 24%,#000 56%,#000 100%);pointer-events:none;z-index:0}
 .j-foot>*{position:relative;z-index:1}
 .foot-nav{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 14px;text-shadow:0 1px 8px rgba(255,255,255,.95),0 0 14px rgba(255,255,255,.9)}
