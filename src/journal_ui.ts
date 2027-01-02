@@ -1404,10 +1404,36 @@ let activeSession = BOOT.activeSession || null;
 let TODAY_STR = BOOT.todayUtc5;
 let todaySessionHours = Number(BOOT.todaySessionHours || 0);
 
+function readAccountIdFromUrl() {
+  try {
+    const p = window.location.pathname || "";
+    if (p.startsWith("/journal/")) {
+      let seg = decodeURIComponent(p.slice("/journal/".length));
+      while (seg.endsWith("/")) seg = seg.slice(0, -1);
+      if (seg && ACCOUNTS.some((a) => a.id === seg)) return seg;
+    }
+    const sp = new URLSearchParams(window.location.search || "");
+    const q = sp.get("account") || sp.get("acct") || "";
+    if (q && ACCOUNTS.some((a) => a.id === q)) return q;
+  } catch {}
+  return "";
+}
+function syncAccountUrl(accountId, pushHistory) {
+  try {
+    const target = accountId ? ("/journal/" + encodeURIComponent(accountId)) : "/journal";
+    const hash = window.location.hash || "";
+    const nextUrl = target + hash;
+    const current = (window.location.pathname || "") + (window.location.search || "") + hash;
+    if (current === nextUrl) return;
+    if (pushHistory) window.history.pushState({ accountId: accountId || "" }, "", nextUrl);
+    else window.history.replaceState({ accountId: accountId || "" }, "", nextUrl);
+  } catch {}
+}
+
 const initParts = TODAY_STR.split("-").map(Number);
 let viewYear = initParts[0] || new Date().getFullYear();
 let viewMonth = (initParts[1] || 1) - 1;
-let activeAccountId = (ACCOUNTS[0] && ACCOUNTS[0].id) || "";
+let activeAccountId = readAccountIdFromUrl() || (ACCOUNTS[0] && ACCOUNTS[0].id) || "";
 let activeStage = normStage(getAcct() && getAcct().stage);
 let stageFoldUserToggled = false;
 let calMode = (getAcct() && getAcct().platform === "vest_markets") ? "7d" : "5d";
@@ -1416,6 +1442,7 @@ let selectedEndMood = "disciplined";
 let selectedImportStage = activeStage;
 let selectedMoodChip = null;
 let pendingCsvText = "";
+syncAccountUrl(activeAccountId, false);
 
 function getAcct() { return ACCOUNTS.find((a) => a.id === activeAccountId) || ACCOUNTS[0]; }
 function fmtUsd(n) { return "$" + Math.abs(Math.round(n)).toLocaleString("en-US"); }
@@ -1520,6 +1547,7 @@ async function refreshFromServer(keepAccountId) {
   todaySessionHours = Number(data.todaySessionHours || 0);
   if (keepAccountId && ACCOUNTS.some((a) => a.id === keepAccountId)) activeAccountId = keepAccountId;
   else if (!ACCOUNTS.some((a) => a.id === activeAccountId)) activeAccountId = (ACCOUNTS[0] && ACCOUNTS[0].id) || "";
+  syncAccountUrl(activeAccountId, false);
   render(true);
 }
 
@@ -1649,21 +1677,33 @@ function renderStageSeg(containerId, currentStage, fnName) {
     '<button type="button" class="' + (currentStage === st ? 'on' : '') + '" onclick="' + fnName + '(\\'' + st + '\\')">' + STAGE_META[st].lb + '</button>'
   ).join("");
 }
+function selectAccount(accountId, pushHistory) {
+  const acct = ACCOUNTS.find((a) => a.id === accountId);
+  if (!acct) return;
+  activeAccountId = acct.id;
+  activeStage = normStage(acct.stage);
+  stageFoldUserToggled = false;
+  const _fold = document.getElementById("stageFold");
+  if (_fold) _fold.open = false;
+  calMode = acct.platform === "vest_markets" ? "7d" : "5d";
+  const b5 = document.getElementById("btn5d");
+  const b7 = document.getElementById("btn7d");
+  if (b5) b5.className = calMode === "5d" ? "on" : "";
+  if (b7) b7.className = calMode === "7d" ? "on" : "";
+  selectedMoodChip = null;
+  syncAccountUrl(acct.id, !!pushHistory);
+  render(true);
+}
 function cycleAccount(delta) {
   if (!ACCOUNTS.length) return;
   const idx = ACCOUNTS.findIndex((a) => a.id === activeAccountId);
   const next = (idx + delta + ACCOUNTS.length) % ACCOUNTS.length;
-  activeAccountId = ACCOUNTS[next].id;
-  activeStage = normStage(ACCOUNTS[next].stage);
-  stageFoldUserToggled = false;
-  const _fold = document.getElementById("stageFold");
-  if (_fold) _fold.open = false;
-  calMode = ACCOUNTS[next].platform === "vest_markets" ? "7d" : "5d";
-  document.getElementById("btn5d").className = calMode === "5d" ? "on" : "";
-  document.getElementById("btn7d").className = calMode === "7d" ? "on" : "";
-  selectedMoodChip = null;
-  render(true);
+  selectAccount(ACCOUNTS[next].id, true);
 }
+window.addEventListener("popstate", () => {
+  const nextId = readAccountIdFromUrl() || (ACCOUNTS[0] && ACCOUNTS[0].id) || "";
+  if (nextId && nextId !== activeAccountId) selectAccount(nextId, false);
+});
 const MARKET_SESSIONS = [
   { id: "asia",   label: "ASIA",     offsetStart: 0,    offsetEnd: 540,  range: "18:00–03:00" },
   { id: "london", label: "LONDON",   offsetStart: 540,  offsetEnd: 870,  range: "03:00–08:30" },
@@ -3293,7 +3333,7 @@ function renderAccountPicker() {
       + accts.map((a) => {
           const totalPnl = Object.values(a.days || {}).filter((v) => v && v.pnl !== null).reduce((s, v) => s + Number(v.pnl || 0), 0);
           const ur = a.rank && a.rank.userRank ? ('<span class="mono" style="font-size:11px;color:var(--subtle);">#' + a.rank.userRank + '</span>') : '';
-          return '<button type="button" class="acct-opt ' + (a.id === activeAccountId ? 'active' : '') + '" style="width:100%;text-align:left;font-family:inherit;" onclick="activeAccountId=\\'' + a.id + '\\';activeStage=normStage(\\'' + a.stage + '\\');stageFoldUserToggled=false;var _sf=document.getElementById(\\'stageFold\\');if(_sf)_sf.open=false;calMode=\\'' + (a.platform === 'vest_markets' ? '7d' : '5d') + '\\';document.getElementById(\\'pickerSheet\\').classList.remove(\\'open\\');render(true);">'
+          return '<button type="button" class="acct-opt ' + (a.id === activeAccountId ? 'active' : '') + '" style="width:100%;text-align:left;font-family:inherit;" onclick="document.getElementById(\\'pickerSheet\\').classList.remove(\\'open\\');selectAccount(\\'' + a.id + '\\',true);">'
             + '<div style="display:flex;align-items:center;gap:6px;min-width:0;flex-wrap:wrap;">' + ur + '<strong style="font-size:12.5px;">' + a.label + (a.id === activeAccountId ? ' ✓' : '') + '</strong>' + renderRankPill(a.rank, { compact: true }) + '</div>'
             + '<span class="num" style="font-weight:800;font-size:12.5px;flex-shrink:0;color:' + (totalPnl >= 0 ? '#059669' : '#dc2626') + ';">' + fmtSigned(totalPnl) + '</span></button>';
         }).join("") + '</div>';
@@ -5753,6 +5793,10 @@ setInterval(() => {
   render(false);
 }, 30000);
 
+const _initB5 = document.getElementById("btn5d");
+const _initB7 = document.getElementById("btn7d");
+if (_initB5) _initB5.className = calMode === "5d" ? "on" : "";
+if (_initB7) _initB7.className = calMode === "7d" ? "on" : "";
 render(true);
 
 let PNL_SHARE_CFG = null;

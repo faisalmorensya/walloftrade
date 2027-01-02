@@ -478,8 +478,8 @@ export default {
     }
 
 
-    // Trading Journal (/journal & /api/admin/journal/*)
-    if (req.method === "GET" && path === "/journal") {
+    // Trading Journal (/journal, /journal/:accountId & /api/admin/journal/*)
+    if (req.method === "GET" && (path === "/journal" || path.startsWith("/journal/"))) {
       const session = await getSession(req, env);
       if (!session) return new Response(null, { status: 302, headers: { Location: "/signin" } });
       const trader = await env.DB.prepare("SELECT * FROM traders WHERE id = ?")
