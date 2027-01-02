@@ -137,16 +137,19 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .receipt{background:#fff;border:1px solid var(--line);border-radius:16px 16px 8px 8px;padding:24px 20px 20px;position:relative}
 .receipt::after{content:"";position:absolute;left:0;right:0;bottom:-8px;height:8px;background:radial-gradient(circle at 8px 8px,transparent 5px,#fff 5.5px);background-size:16px 8px}
 .privacy-note{display:flex;align-items:flex-start;gap:8px;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-size:12px;color:var(--muted);line-height:1.45;margin-bottom:14px}
-.foot{position:relative;margin-top:auto;padding:120px 20px 20px;text-align:center;font-size:11px;color:#4a5d57;line-height:1.6;background-color:#ffffff;background-image:url('/assets/footer-nature.webp?v=2');background-repeat:no-repeat;background-position:center bottom;background-size:100% auto;overflow:hidden}
+.foot{position:relative;margin-top:auto;padding:132px 20px 20px;display:flex;flex-direction:column;align-items:center;text-align:center;font-size:11.5px;color:var(--muted);line-height:1.5;background-color:#ffffff;background-image:url('/assets/footer-nature.webp?v=2');background-repeat:no-repeat;background-position:center bottom;background-size:100% auto;overflow:hidden}
 .foot.has-dock{padding-bottom:84px}
 .foot::before{content:"";position:absolute;top:0;left:0;right:0;height:44px;pointer-events:none;z-index:1;background:linear-gradient(180deg,#ffffff 0%,rgba(255,255,255,0) 100%)}
-.foot::after{content:"";position:absolute;left:0;right:0;bottom:0;height:96px;pointer-events:none;z-index:1;background:linear-gradient(180deg,rgba(255,255,255,0) 0%,rgba(255,255,255,.72) 55%,rgba(255,255,255,.9) 100%)}
+.foot::after{content:"";position:absolute;left:0;right:0;bottom:0;height:104px;pointer-events:none;z-index:1;background:linear-gradient(180deg,rgba(255,255,255,0) 0%,rgba(255,255,255,.78) 46%,rgba(255,255,255,.94) 100%)}
 .foot>*{position:relative;z-index:2}
-.foot a{color:var(--ink);font-weight:600;text-decoration:underline;text-decoration-color:rgba(25,25,25,.28);text-underline-offset:2px}
-@media(hover:hover){.foot a:hover{text-decoration-color:var(--ink)}}
-.coffee-wrap{margin-top:8px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.foot-nav{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 14px}
+.foot-nav a,.foot-credit a{color:var(--ink);font-weight:600;text-decoration:underline;text-decoration-color:rgba(25,25,25,.28);text-underline-offset:2px}
+@media(hover:hover){.foot-nav a:hover,.foot-credit a:hover{text-decoration-color:var(--ink)}}
+.foot-credit{font-size:11px;color:var(--muted)}
+.coffee-wrap{margin-top:10px;display:flex;flex-direction:column;align-items:center;gap:7px}
 .coffee-btns{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap}
-.coffee-btn,.gh-star-btn{border:1px solid var(--border);background:rgba(255,255,255,.86);backdrop-filter:blur(6px);color:var(--ink);font-size:11px;font-weight:600;padding:6px 11px;border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;font-family:inherit;text-decoration:none;white-space:nowrap;flex-shrink:0;transition:background .12s,border-color .12s,color .12s}
+.coffee-btn,.gh-star-btn{border:1px solid var(--border);background:rgba(255,255,255,.9);backdrop-filter:blur(6px);color:var(--ink);font-size:11px;font-weight:600;padding:5px 10px;border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;font-family:inherit;text-decoration:none;white-space:nowrap;flex-shrink:0;transition:background .12s,border-color .12s,color .12s}
+.foot a.gh-star-btn{text-decoration:none}
 @media(hover:hover){.coffee-btn:hover,.gh-star-btn:hover{background:#ffffff;border-color:#d4d4d0;text-decoration:none}.gh-star-btn:hover .gh-star-ico{color:#d97706}}
 .gh-star-btn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .gh-star-ico{color:var(--subtle);transition:color .12s}
@@ -191,9 +194,9 @@ export const GITHUB_STAR_BTN = `<a class="gh-star-btn" href="${GITHUB_REPO_URL}"
 export const COFFEE_FOOTER = `<div class="coffee-wrap">
   <div class="coffee-btns">
     ${GITHUB_STAR_BTN}
-    <button type="button" class="coffee-btn" title="Copy Arbitrum One wallet address" onclick="navigator.clipboard?.writeText('${TIP_WALLET}');this.classList.add('ok');this.textContent='✓ Copied Arbitrum address (0xbE3a…eef6)';setTimeout(()=>{this.classList.remove('ok');this.textContent='Buy me ☕ · Arbitrum';},2400)">Buy me ☕ · Arbitrum</button>
+    <button type="button" class="coffee-btn" title="Copy Arbitrum One wallet address" onclick="navigator.clipboard?.writeText('${TIP_WALLET}');this.classList.add('ok');this.textContent='✓ Copied 0xbE3a…eef6';setTimeout(()=>{this.classList.remove('ok');this.textContent='Buy me ☕ · Arbitrum';},2000)">Buy me ☕ · Arbitrum</button>
   </div>
-  <div>made with ❤️ by <a href="https://x.com/bugpain_" target="_blank" rel="noopener noreferrer">@bugpain_</a></div>
+  <div class="foot-credit">made with ❤️ by <a href="https://x.com/bugpain_" target="_blank" rel="noopener noreferrer">@bugpain_</a></div>
 </div>`;
 
 export interface LiveLedgerItem {
@@ -382,7 +385,11 @@ export function renderLandingHtml(
   </main>
 
   <footer class="foot">
-    <div>Zero PII · No wallet or tx hash saved · <a href="/promos">Promo code</a> · <a href="/methodology">How it works</a></div>
+    <nav class="foot-nav" aria-label="Footer">
+      <a href="/ranks">Ranks</a>
+      <a href="/promos">Promos</a>
+      <a href="/methodology">Methodology</a>
+    </nav>
     ${COFFEE_FOOTER}
   </footer>
 </div>
@@ -1154,7 +1161,15 @@ ${isPrivate ? '<meta name="robots" content="noindex, nofollow"/>' : ""}
     <style>${RANK_CSS}</style>
   </main>
 
-  <footer class="foot has-dock">Verified on walloftrade · Not screenshotted.<br/>Raw emails, wallets &amp; transaction hashes are never saved · <a href="/promos">Promo code</a> · <a href="/ranks">Ranks</a> · <a href="/methodology">Methodology &amp; limits</a>${COFFEE_FOOTER}</footer>
+  <footer class="foot has-dock">
+    <nav class="foot-nav" aria-label="Footer">
+      <a href="/">Home</a>
+      <a href="/ranks">Ranks</a>
+      <a href="/promos">Promos</a>
+      <a href="/methodology">Methodology</a>
+    </nav>
+    ${COFFEE_FOOTER}
+  </footer>
 
   ${
     isOwner
@@ -1524,7 +1539,15 @@ ${isPrivate ? '<meta name="robots" content="noindex, nofollow"/>' : ""}
       <a href="/@${esc(handle)}${keyQuery}" style="font-size:13px;font-weight:600;color:var(--ink);text-decoration:none;">← Back to @${esc(handle)}'s Wall</a>
     </div>
   </main>
-  <footer class="foot"><a href="/methodology">How verification works &amp; known limits</a>${COFFEE_FOOTER}</footer>
+  <footer class="foot">
+    <nav class="foot-nav" aria-label="Footer">
+      <a href="/">Home</a>
+      <a href="/ranks">Ranks</a>
+      <a href="/promos">Promos</a>
+      <a href="/methodology">Methodology</a>
+    </nav>
+    ${COFFEE_FOOTER}
+  </footer>
   ${renderShareSheetHtml(sharePayload)}
 </div></body></html>`;
 }
@@ -1618,7 +1641,14 @@ export function renderMethodologyHtml(appUrl: string, signedInHandle?: string): 
 
     <a class="cta" href="${signedInHandle ? "/verify" : "/start"}">${signedInHandle ? "+ Verify a Payout →" : "Verify Your Payout →"}</a>
   </main>
-  <footer class="foot">${COFFEE_FOOTER}</footer>
+  <footer class="foot">
+    <nav class="foot-nav" aria-label="Footer">
+      <a href="/">Home</a>
+      <a href="/ranks">Ranks</a>
+      <a href="/promos">Promos</a>
+    </nav>
+    ${COFFEE_FOOTER}
+  </footer>
 </div></body></html>`;
 }
 
@@ -1713,7 +1743,14 @@ export function renderRanksHtml(appUrl: string, signedInHandle?: string): string
       <a class="cta" href="${signedInHandle ? "/journal" : "/start"}">${signedInHandle ? "Open Journal →" : "Start Tracking →"}</a>
     </div>
   </main>
-  <footer class="foot"><a href="/promos">Promo code</a> · <a href="/methodology">Verification methodology</a>${COFFEE_FOOTER}</footer>
+  <footer class="foot">
+    <nav class="foot-nav" aria-label="Footer">
+      <a href="/">Home</a>
+      <a href="/promos">Promos</a>
+      <a href="/methodology">Methodology</a>
+    </nav>
+    ${COFFEE_FOOTER}
+  </footer>
 </div></body></html>`;
 }
 
@@ -1789,7 +1826,14 @@ export function renderPromosHtml(appUrl: string, signedInHandle?: string): strin
       ${firmCardsHtml}
     </section>
   </main>
-  <footer class="foot"><a href="/ranks">Ranks</a> · <a href="/methodology">Methodology</a>${COFFEE_FOOTER}</footer>
+  <footer class="foot">
+    <nav class="foot-nav" aria-label="Footer">
+      <a href="/">Home</a>
+      <a href="/ranks">Ranks</a>
+      <a href="/methodology">Methodology</a>
+    </nav>
+    ${COFFEE_FOOTER}
+  </footer>
 </div>
 <div id="promoLiveStatus" class="sr-only" role="status" aria-live="polite"></div>
 <script>

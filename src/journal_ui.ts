@@ -91,12 +91,16 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .badge.dark{background:var(--soft);color:var(--ink);border:1px solid var(--border)}
 
 .main{padding:14px 20px 16px;flex:1;display:flex;flex-direction:column;gap:0}
-.j-foot{position:relative;margin-top:auto;padding:156px 20px 18px;display:flex;align-items:flex-end;justify-content:space-between;gap:8px;font-size:11px;color:#4a5d57;flex-wrap:wrap;background-color:#ffffff;background-image:url('/assets/footer-nature.webp?v=2');background-repeat:no-repeat;background-position:center bottom;background-size:100% auto;overflow:hidden}
+.j-foot{position:relative;margin-top:auto;padding:132px 20px 20px;display:flex;flex-direction:column;align-items:center;text-align:center;font-size:11.5px;color:var(--muted);line-height:1.5;background-color:#ffffff;background-image:url('/assets/footer-nature.webp?v=2');background-repeat:no-repeat;background-position:center bottom;background-size:100% auto;overflow:hidden}
 .j-foot::before{content:"";position:absolute;top:0;left:0;right:0;height:44px;pointer-events:none;z-index:1;background:linear-gradient(180deg,#ffffff 0%,rgba(255,255,255,0) 100%)}
-.j-foot::after{content:"";position:absolute;left:0;right:0;bottom:0;height:64px;pointer-events:none;z-index:1;background:linear-gradient(180deg,rgba(255,255,255,0) 0%,rgba(255,255,255,.76) 58%,rgba(255,255,255,.88) 100%)}
+.j-foot::after{content:"";position:absolute;left:0;right:0;bottom:0;height:104px;pointer-events:none;z-index:1;background:linear-gradient(180deg,rgba(255,255,255,0) 0%,rgba(255,255,255,.78) 46%,rgba(255,255,255,.94) 100%)}
 .j-foot>*{position:relative;z-index:2}
-.j-foot a{color:var(--ink);text-decoration:underline;text-decoration-color:rgba(25,25,25,.28);text-underline-offset:2px;font-weight:600}
-@media(hover:hover){.j-foot a:hover{text-decoration-color:var(--ink)}}
+.foot-nav{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 14px}
+.foot-nav a{color:var(--ink);font-weight:600;text-decoration:underline;text-decoration-color:rgba(25,25,25,.28);text-underline-offset:2px}
+@media(hover:hover){.foot-nav a:hover{text-decoration-color:var(--ink)}}
+.foot-meta{margin-top:10px;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+.foot-tz{font-size:11px;color:var(--muted)}
+.j-foot a.gh-star-btn{text-decoration:none}
 
 .acct-hero{padding:2px 0 0;display:flex;flex-direction:column;gap:4px}
 .acct-hero-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;min-width:0}
@@ -445,8 +449,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 @media(hover:hover){.code-copy-btn:hover{background:var(--soft-hover)}}
 .sync-note{font-size:11.5px;color:var(--muted);line-height:1.4}
 .sync-note button{background:none;border:none;padding:0;color:var(--ink);font-weight:600;text-decoration:underline;text-underline-offset:2px;cursor:pointer;font-family:inherit;font-size:inherit}
-.gh-star-btn{border:1px solid var(--border);background:var(--surface);color:var(--ink);font-size:11px;font-weight:600;padding:4px 9px;border-radius:8px;display:inline-flex;align-items:center;gap:4px;font-family:inherit;text-decoration:none;white-space:nowrap;flex-shrink:0;transition:background .12s,border-color .12s}
-@media(hover:hover){.gh-star-btn:hover{background:var(--soft);border-color:#d4d4d0;text-decoration:none}.gh-star-btn:hover .gh-star-ico{color:#d97706}}
+.gh-star-btn{border:1px solid var(--border);background:rgba(255,255,255,.9);backdrop-filter:blur(6px);color:var(--ink);font-size:11px;font-weight:600;padding:5px 10px;border-radius:8px;display:inline-flex;align-items:center;gap:5px;font-family:inherit;text-decoration:none;white-space:nowrap;flex-shrink:0;transition:background .12s,border-color .12s}
+@media(hover:hover){.gh-star-btn:hover{background:#ffffff;border-color:#d4d4d0;text-decoration:none}.gh-star-btn:hover .gh-star-ico{color:#d97706}}
 .gh-star-btn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .gh-star-ico{color:var(--subtle);transition:color .12s}
 .promo-hook{margin-top:16px;padding:10px 12px;border-radius:12px;background:var(--soft);border:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -647,8 +651,16 @@ ${RANK_CSS}
     </aside>
   </main>
   <footer class="j-foot">
-    <span><a href="/@${safeHandle}">@${safeHandle}</a> · UTC-5 · <a href="/ranks">Ranks</a> · <a href="/promos">Promos</a> · <a href="/methodology">How it works</a></span>
-    ${GITHUB_STAR_BTN}
+    <nav class="foot-nav" aria-label="Footer">
+      <a href="/@${safeHandle}">@${safeHandle}</a>
+      <a href="/ranks">Ranks</a>
+      <a href="/promos">Promos</a>
+      <a href="/methodology">Methodology</a>
+    </nav>
+    <div class="foot-meta">
+      ${GITHUB_STAR_BTN}
+      <span class="foot-tz mono">UTC-5</span>
+    </div>
   </footer>
 </div>
 
