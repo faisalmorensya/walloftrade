@@ -324,10 +324,11 @@ export function renderLandingHtml(
     <section class="promo-card" aria-label="Prop firm promo code">
       <div class="promo-card-id">
         <span class="promo-code-chip mono">${esc(WOT_PROMO_CODE)}</span>
-        <div style="min-width:0;">
+        <div style="min-width:0;flex:1;">
           <div class="promo-card-h">Prop firm promo</div>
           <div class="promo-card-sub">Use at checkout</div>
         </div>
+        <span class="badge green mono" style="white-space:nowrap;flex-shrink:0;">Up to 40% off</span>
       </div>
       <div class="promo-card-actions">
         <button type="button" class="promo-act-btn mono" id="btnCopyHomePromo">Copy ${esc(WOT_PROMO_CODE)}</button>
